@@ -92,6 +92,9 @@ class MaterialDocxTests(SimpleTestCase):
         self.assertIn("renovacion: 'La licencia tiene duración indefinida, pero el titular", md)
         self.assertIn("tratamiento: usted\n", md)
 
+    def test_curso_trata_de_usted(self):
+        self.assertEqual(self.curso["manifest"]["curso"]["tratamiento"], "usted")
+
     def test_quiz_remite_a_sus_lecciones(self):
         quiz = next(l for l in self.curso["lessons"] if l["tipo"] == "quiz")
         self.assertEqual([f["fuente_nombre"] for f in quiz["fuentes"]], ["Lección 1 · Las licencias de conductor"])
@@ -156,3 +159,24 @@ class MaterialDocxTests(SimpleTestCase):
         self.assertEqual(M.minutos("1 h 15 min"), 75)
         self.assertEqual(M.nombre_senal("CEDA EL PASO. Los conductores…"), ("Ceda el paso", "Los conductores…"))
         self.assertEqual(M.nombre_senal("Texto normal."), ("", "Texto normal."))
+
+
+class NumeracionTests(SimpleTestCase):
+    """«1. **1.** texto» (lista markdown + número escrito en negrita en el Word) se veía «1. 1. texto»."""
+
+    def test_sin_numero_en_el_conversor(self):
+        from content_pipeline.processors.material_docx import _sin_numero
+
+        self.assertEqual(_sin_numero("**1.** No detenerse"), "No detenerse")
+        self.assertEqual(_sin_numero("**1. Título** resto"), "**Título** resto")
+        self.assertEqual(_sin_numero("1.\tTexto"), "Texto")
+        self.assertEqual(_sin_numero("Sin número"), "Sin número")
+
+    def test_corregir_numeracion_de_json_ya_generado(self):
+        from content_pipeline.processors.material_docx import corregir_numeracion
+
+        md = "x\n1. **1.** No detenerse\n2. **2.** Conducir\n  3. 3.- Otro\n4. **4. Título** resto\n5. Normal\n6. **7.** distinto"
+        nuevo, n = corregir_numeracion(md)
+        self.assertEqual(n, 4)
+        self.assertEqual(nuevo, "x\n1. No detenerse\n2. Conducir\n  3. Otro\n4. **Título** resto\n5. Normal\n6. **7.** distinto")
+        self.assertEqual(corregir_numeracion(nuevo), (nuevo, 0))     # idempotente

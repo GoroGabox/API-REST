@@ -184,12 +184,37 @@ def _items_1x1(b: Bloque) -> list[str]:
     return [l.strip() for l in b.filas_md[0][0].split("\n")[1:] if l.strip()]
 
 
+def _sin_numero(md: str) -> str:
+    """El texto de un ítem numerado sin su número escrito, también si viene en negrita
+    («**1.** texto» o «**1. Título** …»): el número lo pone la lista markdown."""
+    for patron, reemplazo in ((r"^\*\*\s*\d+\s*[.)]-?\s*\*\*\s*", ""),     # **1.** texto
+                              (r"^\*\*\s*\d+\s*[.)]-?\s+", "**"),             # **1. Título** resto
+                              (r"^\d+\s*[.)]-?\s+", "")):                       # 1. texto
+        nuevo = re.sub(patron, reemplazo, md)
+        if nuevo != md:
+            return nuevo
+    return md
+
+
+_LINEA_NUMERO_DOBLE = re.compile(
+    r"^([ \t]*)(\d+)\.[ \t]+(?:\*\*[ \t]*\2[ \t]*[.)]-?[ \t]*\*\*[ \t]*|\2[ \t]*[.)]-?[ \t]+)", re.M)
+_LINEA_NUMERO_DOBLE_TITULO = re.compile(r"^([ \t]*)(\d+)\.[ \t]+\*\*[ \t]*\2[ \t]*[.)]-?[ \t]+", re.M)
+
+
+def corregir_numeracion(md: str) -> tuple[str, int]:
+    """Quita el número repetido de los ítems de lista ya convertidos («1. **1.** texto» → «1. texto»,
+    «1. **1. Título** …» → «1. **Título** …», «1. 1.- texto» → «1. texto»). Devuelve (texto, cambios)."""
+    md, n1 = _LINEA_NUMERO_DOBLE.subn(lambda m: f"{m.group(1)}{m.group(2)}. ", md)
+    md, n2 = _LINEA_NUMERO_DOBLE_TITULO.subn(lambda m: f"{m.group(1)}{m.group(2)}. **", md)
+    return md, n1 + n2
+
+
 def _parrafo_md(b: Bloque) -> str:
     """Párrafo → línea markdown (lista con nivel, numerado «1.⇥…» → «1. …»)."""
     texto = b.md or b.texto
     m = _NUMERADO_RE.match(b.texto)
     if m and not b.lista:
-        return f"{m.group(1)}. " + re.sub(r"^\d+\.\s+", "", texto)
+        return f"{m.group(1)}. " + _sin_numero(texto)
     if b.lista:
         return "  " * b.nivel + f"- {texto}"
     return texto
@@ -512,6 +537,7 @@ def armar_curso(mat: Material, *, nombre: str, codigo: str, precio: int, profesi
     curso = {
         "manifest": {
             "curso": {"nombre": nombre, "codigo": codigo, "is_profesional": profesional, "costo": precio,
+                      "tratamiento": "usted",   # las guías tratan de «usted»: el guion de audio también
                       "descripcion": f"{nombre}: " + "; ".join(m.titulo for m in mat.modulos) + "."},
             "unidades": unidades,
         },
@@ -537,7 +563,6 @@ _BANCO_RE = re.compile(r"Banco de\s+(\d+)\s+preguntas", re.IGNORECASE)
 
 def parsear_banco(path: str | Path, *, codigo: str, fuente_guia: str,
                   fuente_oficial: str = "Cuestionario oficial CONASET") -> tuple[list[dict[str, Any]], dict[int, int], list[dict[str, Any]]]:
-                      "tratamiento": "usted",   # las guías tratan de «usted»: el guion de audio también
     """(ejercicios únicos, banco declarado por módulo, imágenes {hash, ext, data, archivo})."""
     from content_pipeline.exporters.django_importer import clave_ejercicio
 
