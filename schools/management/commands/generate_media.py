@@ -30,7 +30,9 @@ from content_pipeline.exporters.json_exporter import read_json, write_json
 from content_pipeline.llm.client import LLMClient, draft_model
 from content_pipeline.media.narration import (
     audit_script,
+    TRATAMIENTO_DEFAULT,
     build_narration_script_meta,
+    normalizar_tratamiento,
     content_hash,
     has_findings,
     strip_markdown,
@@ -67,14 +69,19 @@ def _motivo_omitir(lesson: dict) -> str | None:
     return None
 
 
-def _guion_obsoleto(lesson: dict) -> bool:
+def _guion_obsoleto(lesson: dict, tratamiento: str | None = None) -> bool:
+    """Hay guion, pero cambió el texto de la lección o (si se indica) el trato al estudiante."""
     meta = lesson.get("audio_meta") if isinstance(lesson.get("audio_meta"), dict) else {}
+    if not (lesson.get("transcripcion") or "").strip():
+        return False
     previo = meta.get("hash_contenido")
-    return bool((lesson.get("transcripcion") or "").strip() and previo
-                and previo != content_hash(lesson.get("contenido")))
+    if previo and previo != content_hash(lesson.get("contenido")):
+        return True
+    # Guiones previos al campo se redactaron en «tú».
+    return bool(tratamiento) and meta.get("tratamiento", TRATAMIENTO_DEFAULT) != tratamiento
 
 
-def _resumen_auditoria(lessons: list[dict], omitidas: list[dict]) -> dict:
+def _resumen_auditoria(lessons: list[dict], omitidas: list[dict], tratamiento: str | None = None) -> dict:
     metas = [l["audio_meta"] for l in lessons if isinstance(l.get("audio_meta"), dict)]
     return {
         "guiones": len(metas),
@@ -85,7 +92,7 @@ def _resumen_auditoria(lessons: list[dict], omitidas: list[dict]) -> dict:
         ],
         "truncados": sum(1 for m in metas if m.get("truncado")),
         "cortos": sum(1 for m in metas if m.get("corto")),
-        "obsoletas": [l.get("nombre") for l in lessons if _guion_obsoleto(l)],
+        "obsoletas": [l.get("nombre") for l in lessons if _guion_obsoleto(l, tratamiento)],
         "omitidas": omitidas,
         "con_audio": sum(1 for l in lessons if _audio_actual(l)),
         "duracion_total_seg": sum(int(m.get("duracion_seg") or 0) for m in metas),
@@ -120,6 +127,9 @@ class Command(BaseCommand):
                           help="Solo informa lo pendiente (guiones, caracteres TTS, USD aprox.). No escribe.")
         parser.add_argument("--rehacer-guion", action="store_true",
                             help="Redacta el guion aunque la lección ya tenga transcripcion vigente.")
+        parser.add_argument("--tratamiento", default=None, choices=["tu", "usted"],
+                            help="Trato al estudiante en el guion (default: manifest.curso.tratamiento o «tu»). "
+                                 "Cambiarlo rehace los guiones redactados con otro.")
         parser.add_argument("--estricto", action="store_true",
                             help="No sintetiza lecciones cuyo guion tiene hallazgos (cifras nuevas/truncado/corto).")
         parser.add_argument("--provider", default=None,
@@ -153,7 +163,7 @@ class Command(BaseCommand):
         guiones = chars = audios = 0
         for _, lesson in objetivo:
             script = (lesson.get("transcripcion") or "").strip()
-            rehacer = not script or opts["rehacer_guion"] or _guion_obsoleto(lesson)
+            rehacer = not script or opts["rehacer_guion"] or _guion_obsoleto(lesson, self._tratamiento)
             if rehacer:
                 if opts["solo_audio"]:
                     continue                   # --solo-audio no redacta: no se sintetiza
@@ -187,7 +197,12 @@ class Command(BaseCommand):
         out_path = Path(opts["out"]) if opts["out"] else file_path
 
         tipos = {t.strip() for t in opts["tipos"].split(",") if t.strip()}
-        self._codigo = ((data.get("manifest") or {}).get("curso") or {}).get("codigo", "curso")
+        curso_meta = (data.get("manifest") or {}).get("curso") or {}
+        self._codigo = curso_meta.get("codigo", "curso")
+        try:
+            self._tratamiento = normalizar_tratamiento(opts.get("tratamiento") or curso_meta.get("tratamiento"))
+        except ValueError as exc:
+            raise CommandError(str(exc)) from exc
         lessons = data["lessons"]
         omitidas_info: list[dict] = []
         objetivo = []
@@ -241,7 +256,7 @@ class Command(BaseCommand):
             self._estimar(objetivo, provider, opts)
 
         def _guardar():
-            data["auditoria_audio"] = _resumen_auditoria(lessons, omitidas_info)
+            data["auditoria_audio"] = _resumen_auditoria(lessons, omitidas_info, self._tratamiento)
             write_json(out_path, data)
 
         guiones = audios = enlazados = omitidas = 0
@@ -252,12 +267,13 @@ class Command(BaseCommand):
 
             # ---- Fase 1: guion ------------------------------------------------
             script = (lesson.get("transcripcion") or "").strip()
-            obsoleto = _guion_obsoleto(lesson)
+            obsoleto = _guion_obsoleto(lesson, self._tratamiento)
             if hacer_guion and (not script or opts["rehacer_guion"] or obsoleto):
-                motivo = " (cambió el texto de la lección)" if obsoleto else ""
+                motivo = " (cambió el texto o el tratamiento)" if obsoleto else ""
                 self.stdout.write(f"  [{index}] {nombre} — redactando guion{motivo}…")
                 res = build_narration_script_meta(
                     lesson.get("contenido", ""), nombre=nombre, client=narration_client,
+                    tratamiento=self._tratamiento,
                 )
                 script = res.script
                 if not script:
@@ -266,7 +282,7 @@ class Command(BaseCommand):
                     continue
                 # Guion nuevo: la meta de audio previa ya no aplica.
                 meta = {**audit_script(script, lesson.get("contenido", ""), truncado=res.truncado),
-                        "hash_contenido": hash_c}
+                        "hash_contenido": hash_c, "tratamiento": self._tratamiento}
                 lesson["transcripcion"] = script
                 lesson["audio_meta"] = meta
                 obsoleto = False
@@ -292,7 +308,7 @@ class Command(BaseCommand):
                 continue
             if obsoleto:
                 self.stderr.write(
-                    f"  [{index}] {nombre} — guion obsoleto (cambió el texto; corre --solo-guion), omito.")
+                    f"  [{index}] {nombre} — guion obsoleto (cambió el texto o el tratamiento; corre --solo-guion), omito.")
                 omitidas += 1
                 continue
             if opts["estricto"] and has_findings(meta):

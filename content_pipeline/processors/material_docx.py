@@ -537,6 +537,7 @@ _BANCO_RE = re.compile(r"Banco de\s+(\d+)\s+preguntas", re.IGNORECASE)
 
 def parsear_banco(path: str | Path, *, codigo: str, fuente_guia: str,
                   fuente_oficial: str = "Cuestionario oficial CONASET") -> tuple[list[dict[str, Any]], dict[int, int], list[dict[str, Any]]]:
+                      "tratamiento": "usted",   # las guías tratan de «usted»: el guion de audio también
     """(ejercicios únicos, banco declarado por módulo, imágenes {hash, ext, data, archivo})."""
     from content_pipeline.exporters.django_importer import clave_ejercicio
 

@@ -153,7 +153,8 @@ class Command(BaseCommand):
             if not LLMClient.is_available():
                 raise CommandError("--audio necesita ANTHROPIC_API_KEY para redactar el guion.")
             self.stdout.write(f"  Redactando guion de la presentación ({licencia})…")
-            res = build_narration_script_meta(spec["contenido"], nombre=P.LECCION_NOMBRE)
+            res = build_narration_script_meta(spec["contenido"], nombre=P.LECCION_NOMBRE,
+                                              tratamiento=spec.get("tratamiento"))
             script = res.script
             auditoria = audit_script(script, spec["contenido"], truncado=res.truncado)
             if has_findings(auditoria):

@@ -65,7 +65,7 @@ def medios(carpeta: Path = CARPETA) -> dict[str, str]:
 
 
 def componer(codigo: str, urls: dict[str, str], carpeta: Path = CARPETA) -> dict[str, Any]:
-    """Lección lista para importar: ``{nombre, contenido, recursos, fuentes, licencia}``."""
+    """Lección lista para importar: ``{nombre, contenido, recursos, fuentes, licencia, tratamiento}``."""
     meta, cuerpo = leer(archivo_licencia(codigo, carpeta))
     # `tratamiento: usted` (cursos profesionales, cuyas guías tratan de «usted») usa la
     # variante de las partes comunes; sin el campo, «tú».
@@ -96,7 +96,8 @@ def componer(codigo: str, urls: dict[str, str], carpeta: Path = CARPETA) -> dict
     # (espejo de compatibilidad) y los clientes lo mostrarían como el PDF de la lección.
     recursos: list[dict[str, Any]] = []
     return {"nombre": LECCION_NOMBRE, "contenido": contenido, "recursos": recursos,
-            "fuentes": list(meta["fuentes"]), "licencia": meta.get("licencia") or codigo}
+            "fuentes": list(meta["fuentes"]), "licencia": meta.get("licencia") or codigo,
+            "tratamiento": "usted" if suf else "tu"}
 
 
 

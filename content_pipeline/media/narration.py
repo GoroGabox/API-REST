@@ -28,16 +28,40 @@ contenido de una lección en Markdown y lo reescribes como GUION para locución.
 
 Reglas:
 - Texto corrido, natural y claro para ESCUCHAR (no para leer).
-- Dirígete al estudiante en segunda persona (tú).
+- {tratamiento}
 - Sin encabezados de Markdown, sin viñetas, sin asteriscos, sin decir "título" ni "sección".
 - Expande abreviaturas y símbolos a su forma hablada: "km/h" → "kilómetros por hora",
   "%" → "por ciento", "art." → "artículo", "N°" → "número".
 - Mantén las cifras en DÍGITOS tal como aparecen (ej. "60 kilómetros por hora",
-  "Ley 18.290"); la voz sintética las lee correctamente.
+  "Ley 18.290", "1.600 fallecidos"; nunca "1 mil 600"); la voz sintética las lee correctamente.
 - Cubre TODO el contenido de la lección, sin resumir ni omitir ideas.
 - NO agregues información nueva ni inventes datos: solo reformula lo que ya está.
 - Devuelve ÚNICAMENTE el guion, sin comentarios ni marcas.
 """
+
+# Trato al estudiante: el de la lección. Los cursos profesionales (A2-A5) tratan de
+# «usted»; el resto, de «tú». Entra a ``audio_meta.tratamiento``: cambiarlo rehace el guion.
+TRATAMIENTOS = {
+    "tu": "Dirígete al estudiante en segunda persona (tú), con el «tú» de Chile: "
+          "«tienes», «debes», nunca voseo («tenés», «debés»).",
+    "usted": "Trata al estudiante de «usted», como la lección («usted debe», «su vehículo», "
+             "«recuerde»); nunca «tú» ni voseo.",
+}
+TRATAMIENTO_DEFAULT = "tu"
+
+
+def normalizar_tratamiento(valor: str | None) -> str:
+    v = (valor or "").strip().lower().replace("ú", "u")
+    if not v:
+        return TRATAMIENTO_DEFAULT
+    if v not in TRATAMIENTOS:
+        raise ValueError(f"Tratamiento desconocido: «{valor}» (tu | usted).")
+    return v
+
+
+def narration_system(tratamiento: str | None = None) -> str:
+    return NARRATION_SYSTEM.replace("{tratamiento}", TRATAMIENTOS[normalizar_tratamiento(tratamiento)])
+
 
 NARRATION_USER = """\
 Lección: {nombre}
@@ -127,6 +151,7 @@ def build_narration_script_meta(
     nombre: str,
     client: LLMClient | None = None,
     model: str | None = None,
+    tratamiento: str | None = None,
 ) -> NarrationResult:
     """Guion hablado con Claude (con detección de truncamiento); sin IA, limpia el Markdown."""
     contenido = (contenido or "").strip()
@@ -145,7 +170,7 @@ def build_narration_script_meta(
         resp = None
         for max_tokens in (MAX_TOKENS, MAX_TOKENS_RETRY):
             resp = client.complete_meta(
-                system=NARRATION_SYSTEM,
+                system=narration_system(tratamiento),
                 user=user,
                 max_tokens=max_tokens,
                 model=model or draft_model(),
@@ -164,9 +189,11 @@ def build_narration_script(
     nombre: str,
     client: LLMClient | None = None,
     model: str | None = None,
+    tratamiento: str | None = None,
 ) -> str:
     """Solo el texto del guion. Ver `build_narration_script_meta`."""
-    return build_narration_script_meta(contenido, nombre=nombre, client=client, model=model).script
+    return build_narration_script_meta(contenido, nombre=nombre, client=client, model=model,
+                                       tratamiento=tratamiento).script
 
 
 def audit_script(script: str, contenido: str, *, truncado: bool = False) -> dict:

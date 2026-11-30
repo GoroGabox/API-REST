@@ -22,6 +22,7 @@ from content_pipeline.media.narration import (
     audit_script,
     build_narration_script_meta,
     has_findings,
+    narration_system,
     split_sections,
 )
 from content_pipeline.media.storage import S3Storage
@@ -107,7 +108,7 @@ class _MediaCase(TestCase):
         with patch("content_pipeline.llm.client.LLMClient.is_available", lambda: False), \
              patch(MOD + "get_tts_provider", return_value=tts), \
              patch(MOD + "build_narration_script_meta",
-                   side_effect=lambda contenido, nombre, client: NarrationResult(_guion(guion, nombre))) as narr:
+                   side_effect=lambda contenido, nombre, client, **kw: NarrationResult(_guion(guion, nombre))) as narr:
             call_command(
                 "generate_media",
                 file=str(self.file),
@@ -231,6 +232,22 @@ class AuditScriptTests(TestCase):
         self.assertEqual(client.max_tokens, [4000, 8000])
         self.assertFalse(res.truncado)
 
+    def test_tratamiento_en_el_prompt(self):
+        class _Client:
+            system = ""
+
+            def complete_meta(self, **kw):
+                _Client.system = kw["system"]
+                return LLMResponse(text="guion", stop_reason="end_turn")
+
+        build_narration_script_meta("# L\n\nTexto.", nombre="X", client=_Client(), tratamiento="usted")
+        self.assertIn("«usted»", _Client.system)
+        self.assertNotIn("{tratamiento}", _Client.system)
+        build_narration_script_meta("# L\n\nTexto.", nombre="X", client=_Client())
+        self.assertIn("(tú)", _Client.system)
+        with self.assertRaises(ValueError):
+            narration_system("vos")
+
     def test_leccion_larga_se_locuta_por_tramos(self):
         class _Client:
             def __init__(self):
@@ -307,6 +324,21 @@ class AudioNuevoTests(_MediaCase):
         self.assertEqual(uno["transcripcion"], "Guion de prueba locutado.")
         self.assertEqual(dos["transcripcion"], _guion("Guion corregido.", "Lección Dos"))
         self.assertEqual(self._data()["auditoria_audio"]["obsoletas"], [])
+
+    def test_tratamiento_del_curso_rehace_guiones_en_tu(self):
+        self._run(solo_guion=True)                          # guiones viejos, sin el campo (= «tú»)
+        data = self._data()
+        for l in data["lessons"]:
+            (l.get("audio_meta") or {}).pop("tratamiento", None)
+        data["manifest"]["curso"]["tratamiento"] = "usted"
+        self.file.write_text(json.dumps(data), encoding="utf-8")
+        _, narr = self._run(solo_guion=True)
+        self.assertEqual(narr.call_count, 2)
+        self.assertEqual({c.kwargs["tratamiento"] for c in narr.call_args_list}, {"usted"})
+        self.assertEqual({l["audio_meta"]["tratamiento"] for l in self._data()["lessons"]
+                          if l.get("audio_meta")}, {"usted"})
+        _, narr = self._run(solo_guion=True)                # ya vigentes: no rehace
+        narr.assert_not_called()
 
     def test_solo_audio_no_sintetiza_guion_obsoleto(self):
         self._run(solo_guion=True)
