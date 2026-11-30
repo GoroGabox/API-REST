@@ -1,0 +1,216 @@
+{
+ "terminos": [
+  {
+   "slug": "distancia-de-seguridad",
+   "formas": [
+    "distancia de seguridad",
+    "distancias de seguridad"
+   ]
+  },
+  {
+   "slug": "seguridad-vial",
+   "formas": [
+    "Seguridad vial"
+   ]
+  },
+  {
+   "slug": "freno-motor",
+   "formas": [
+    "freno motor",
+    "freno de motor"
+   ]
+  },
+  {
+   "slug": "pare",
+   "formas": [
+    "PARE"
+   ]
+  },
+  {
+   "slug": "via",
+   "formas": [
+    "vía",
+    "vías"
+   ]
+  },
+  {
+   "slug": "abs",
+   "formas": [
+    "ABS",
+    "ab"
+   ]
+  },
+  {
+   "slug": "tara",
+   "formas": [
+    "Tara"
+   ]
+  },
+  {
+   "slug": "tacografo",
+   "formas": [
+    "tacógrafo"
+   ]
+  }
+ ],
+ "casos": {
+  "primera_aparicion": {
+   "contenido": "La vía es angosta. Otra vía más.",
+   "segmentos": [
+    {
+     "v": "vía",
+     "termino": "via"
+    }
+   ]
+  },
+  "mas_larga_primero": {
+   "contenido": "Mantén la distancia de seguridad; la seguridad vial lo exige.",
+   "segmentos": [
+    {
+     "v": "distancia de seguridad",
+     "termino": "distancia-de-seguridad"
+    },
+    {
+     "v": "seguridad vial",
+     "termino": "seguridad-vial"
+    }
+   ]
+  },
+  "sin_tildes_ni_mayusculas": {
+   "contenido": "El TACOGRAFO registra. La Via se cierra.",
+   "segmentos": [
+    {
+     "v": "TACOGRAFO",
+     "termino": "tacografo"
+    },
+    {
+     "v": "Via",
+     "termino": "via"
+    }
+   ]
+  },
+  "limite_de_palabra": {
+   "contenido": "La taradura no es Tara. Pareja no es PARE.",
+   "segmentos": [
+    {
+     "v": "Tara",
+     "termino": "tara"
+    },
+    {
+     "v": "PARE",
+     "termino": "pare"
+    }
+   ]
+  },
+  "consumo_de_repetidas": {
+   "contenido": "Usa freno de motor. Luego el freno de motor otra vez y la vía.",
+   "segmentos": [
+    {
+     "v": "freno de motor",
+     "termino": "freno-motor"
+    },
+    {
+     "v": "vía",
+     "termino": "via"
+    }
+   ]
+  },
+  "negrita_y_cursiva": {
+   "contenido": "Respeta el **PARE** y la *distancia de seguridad*.",
+   "segmentos": [
+    {
+     "v": "PARE",
+     "termino": "pare"
+    },
+    {
+     "v": "distancia de seguridad",
+     "termino": "distancia-de-seguridad"
+    }
+   ]
+  },
+  "codigo_y_enlace_no": {
+   "contenido": "`PARE` y [vía](https://ejemplo.cl) no; la vía sí.",
+   "segmentos": [
+    {
+     "v": "vía",
+     "termino": "via"
+    }
+   ]
+  },
+  "titulos_no": {
+   "contenido": "# Vía\n\n## Desarrollo\n\n### Tara\nLa tara del camión.",
+   "segmentos": [
+    {
+     "v": "tara",
+     "termino": "tara"
+    }
+   ]
+  },
+  "fuente_no": {
+   "contenido": "## Desarrollo\n\nNada.\n\n## Fuente\n\nLibro de la vía, p. 3.",
+   "segmentos": []
+  },
+  "despues_de_fuente_si": {
+   "contenido": "## Fuente\n\nLa vía.\n\n## Resumen\n\nLa vía otra vez.",
+   "segmentos": [
+    {
+     "v": "vía",
+     "termino": "via"
+    }
+   ]
+  },
+  "tabla_y_lista": {
+   "contenido": "| Término | Definición |\n|---|---|\n| Tara | Peso sin carga |\n\n- El tacógrafo registra.\n- El ABS evita bloqueos.",
+   "segmentos": [
+    {
+     "v": "Tara",
+     "termino": "tara"
+    },
+    {
+     "v": "tacógrafo",
+     "termino": "tacografo"
+    },
+    {
+     "v": "ABS",
+     "termino": "abs"
+    }
+   ]
+  },
+  "recuadro": {
+   "contenido": "> [!DEBES_SABER] Vía segura\n> Señal **PARE** obligatoria.",
+   "segmentos": [
+    {
+     "v": "PARE",
+     "termino": "pare"
+    }
+   ]
+  },
+  "forma_corta_ignorada": {
+   "contenido": "El ab no se enlaza, el ABS sí.",
+   "segmentos": [
+    {
+     "v": "ABS",
+     "termino": "abs"
+    }
+   ]
+  },
+  "plural": {
+   "contenido": "Las distancias de seguridad cambian.",
+   "segmentos": [
+    {
+     "v": "distancias de seguridad",
+     "termino": "distancia-de-seguridad"
+    }
+   ]
+  },
+  "puntuacion": {
+   "contenido": "¿Freno motor? (freno motor).",
+   "segmentos": [
+    {
+     "v": "Freno motor",
+     "termino": "freno-motor"
+    }
+   ]
+  }
+ }
+}

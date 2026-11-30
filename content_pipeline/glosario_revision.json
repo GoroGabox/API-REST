@@ -1,0 +1,31 @@
+{
+ "_nota": "Decisiones humanas sobre el glosario que build_glosario aplica al final (por término, clave de fusión). quitar = no entra al glosario; sin_imagen = se le quita la imagen asignada. «Señal PARE» y «Señal CEDA EL PASO» duplican los términos manuales PARE y CEDA EL PASO. sin_imagen viene de out/glosario/auditoria_imagenes.md (2026-11-26): imágenes que no corresponden al término o que hay que rehacer.",
+ "quitar": [
+  "Señal PARE",
+  "Señal CEDA EL PASO"
+ ],
+ "sin_imagen": [
+  "Avenida o calle",
+  "Señal PEATONES",
+  "Mojar acera o peatones",
+  "Cambio de pista",
+  "Espacio lateral",
+  "Derecho preferente de paso",
+  "Estacionamiento de grúa horquilla",
+  "Vías respiratorias",
+  "Demarcación Solo",
+  "Luz verde",
+  "Conductora/conductor",
+  "Detención",
+  "Luz roja",
+  "Semáforo",
+  "Señal de tránsito",
+  "Sistemas de control de tránsito",
+  "Volante",
+  "Vehículo",
+  "Licencia",
+  "Ambulancia",
+  "Peatón",
+  "Banda abdominal"
+ ]
+}

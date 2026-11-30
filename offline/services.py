@@ -253,6 +253,34 @@ def manifiesto(curso: Curso, request=None) -> dict:
             })
 
     lecciones_data = LeccionDetalleSerializer(lecciones, many=True, context=ctx).data
+    # Glosario del curso: los términos que enlazan sus lecciones (cada lección trae
+    # los suyos en `glosario`) y sus imágenes, para mostrar la tarjeta sin conexión.
+    glosario, primera_leccion = {}, {}
+    for d in lecciones_data:
+        for t in d.get('glosario') or []:
+            glosario.setdefault(t['slug'], t)
+            primera_leccion.setdefault(t['slug'], d['id'])
+    if glosario:
+        from schools.models import Glosario
+        from schools.glosario import rotulos_de_imagen
+        terminos = (Glosario.objects.filter(slug__in=list(glosario)).select_related('imagen_recurso')
+                    .only('id', 'slug', 'imagen_url', 'imagen_recurso__url', 'imagen_recurso__meta'))
+        for t in terminos:
+            if _url_real(t.imagen_url):
+                archivos.append({
+                    'id': f'g{t.id}', 'leccion': primera_leccion[t.slug], 'recurso': None, 'glosario': t.id,
+                    'clave': t.slug, 'tipo': 'imagen', 'rol': 'glosario', 'url_original': glosario[t.slug]['imagen_url'],
+                    'url': url_firmada(t.imagen_url, expira_seg=URL_EXPIRA_SEG), 'bytes': None, 'hash': None,
+                })
+            # rotulos_de_imagen decide si la capa aplica; la URL a firmar es la cruda de meta.
+            base = t.imagen_recurso.meta['base_sin_texto'] if rotulos_de_imagen(t)['imagen_rotulos'] else ''
+            if _url_real(base):
+                archivos.append({
+                    'id': f'g{t.id}-base', 'leccion': primera_leccion[t.slug], 'recurso': None, 'glosario': t.id,
+                    'clave': t.slug, 'tipo': 'imagen', 'rol': 'glosario', 'variante': 'base_sin_texto',
+                    'url_original': glosario[t.slug].get('imagen_base_sin_texto') or base,
+                    'url': url_firmada(base, expira_seg=URL_EXPIRA_SEG), 'bytes': None, 'hash': None,
+                })
 
     return {
         'curso': CursoSerializer(curso, context=ctx).data,
@@ -262,6 +290,7 @@ def manifiesto(curso: Curso, request=None) -> dict:
                                                        'unidad_nombre')}}
             for d in lecciones_data
         ],
+        'glosario': sorted(glosario.values(), key=lambda t: (t['termino'] or '').lower()),
         'archivos': archivos,
         'url_expira_seg': URL_EXPIRA_SEG,
         'version': _iso(timezone.now()),

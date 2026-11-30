@@ -286,13 +286,69 @@ class LeccionRecurso(models.Model):
         return f"{self.leccion_id} · {self.tipo}/{self.rol} · {self.clave}"
 
 
+def slug_unico_glosario(termino, excluir_pk=None):
+    """Slug estable de la ficha del término (`glosary/<slug>/`), desambiguado con -2, -3…"""
+    from django.utils.text import slugify
+
+    base = slugify(termino or "")[:110] or "termino"
+    if base.isdigit():
+        base = f"termino-{base}"
+    slug, n = base, 2
+    qs = Glosario.objects.all()
+    if excluir_pk is not None:
+        qs = qs.exclude(pk=excluir_pk)
+    while qs.filter(slug=slug).exists():
+        slug, n = f"{base}-{n}", n + 1
+    return slug
+
+
 class Glosario(models.Model):
+    """Término del glosario. Las lecciones lo enlazan al mostrarse
+    (`schools.glosario.terminos_en_leccion`), sin marcar el texto guardado.
+
+    `formas` = variantes que se enlazan (plural, sinónimos, siglas; incluye el
+    término). `fuentes` = de dónde sale la definición (solo de la fuente: guía,
+    libro o cita literal de una lección). `origen=manual` = lo escribió el
+    admin; `import_glosario` nunca lo pisa.
+    """
+    ORIGEN_CHOICES = [
+        ('guia', 'Glosario de la guía'),
+        ('libro', 'Glosario del libro'),
+        ('leccion', 'Extraído de una lección'),
+        ('manual', 'Manual'),
+    ]
+
     id = models.AutoField(primary_key=True, auto_created=True)
-    termino = models.CharField(max_length=100,null=True)
+    termino = models.CharField(max_length=150, null=True)
+    slug = models.SlugField(max_length=120, unique=True, blank=True)
     significado = models.TextField(null=True)
+    formas = models.JSONField(default=list, blank=True)
+    categoria = models.ForeignKey(Categoria, null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name='terminos_glosario')
+    ejemplo = models.TextField(blank=True, default='')
+    imagen_url = models.URLField(max_length=500, blank=True, default='')
+    imagen_pie = models.CharField(max_length=300, blank=True, default='')
+    imagen_recurso = models.ForeignKey('LeccionRecurso', null=True, blank=True, on_delete=models.SET_NULL,
+                                       related_name='terminos_glosario')
+    fuentes = models.JSONField(default=list, blank=True)
+    origen = models.CharField(max_length=10, choices=ORIGEN_CHOICES, default='manual')
+    cursos = models.ManyToManyField(Curso, blank=True, related_name='terminos_glosario')
+    enlazar = models.BooleanField(default=True)
+    activo = models.BooleanField(default=True)
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['termino', 'id']
 
     def __str__(self):
-        return self.termino
+        return self.termino or f"Término #{self.pk}"
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slug_unico_glosario(self.termino, excluir_pk=self.pk)
+        if self.termino and not self.formas:
+            self.formas = [self.termino]
+        super().save(*args, **kwargs)
 
 class Recurso(models.Model):
     """Recursos descargables de la biblioteca (PDFs principalmente).

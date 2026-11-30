@@ -132,6 +132,13 @@ class LeccionDetalleSerializer(serializers.ModelSerializer):
     # Lección quiz cuyo quiz se arma desde el banco de su unidad
     # (`POST accounts/lessons/<id>/quiz/`). False → preguntas embebidas en `contenido`.
     quiz_banco = serializers.SerializerMethodField()
+    # Términos del glosario que el cliente enlaza en `contenido` (1.ª aparición de
+    # cada uno; reglas en docs/contenido_lecciones.md, «Términos del glosario»).
+    glosario = serializers.SerializerMethodField()
+
+    def get_glosario(self, obj):
+        from .glosario import terminos_en_leccion
+        return terminos_en_leccion(obj.contenido)
 
     def get_quiz_banco(self, obj):
         if obj.tipo != 'quiz':
@@ -157,7 +164,7 @@ class LeccionDetalleSerializer(serializers.ModelSerializer):
             'id', 'curso', 'unidad', 'unidad_orden', 'unidad_nombre',
             'categoria', 'nombre', 'posicion', 'tipo', 'descripcion', 'contenido', 'transcripcion',
             'duracion_min', 'url_video', 'url_audio', 'url_pdf', 'recursos', 'imagenes',
-            'quiz_banco',
+            'quiz_banco', 'glosario',
         ]
 
     def to_representation(self, instance):
@@ -242,9 +249,43 @@ class EjercicioConRespuestaSerializer(serializers.ModelSerializer):
         return ejercicio
 
 class GlosarioSerializer(serializers.ModelSerializer):
+    """Término del glosario. `cursos` = ids de los cursos base donde aparece
+    (lo recalcula `reindexar_glosario`); `fuentes` = procedencia de la definición."""
+    categoria_nombre = serializers.CharField(source='categoria.nombre', read_only=True, default=None)
+    cursos = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
+    slug = serializers.SlugField(max_length=120, required=False, allow_blank=True)
+
     class Meta:
         model = Glosario
-        fields = '__all__'
+        fields = [
+            'id', 'termino', 'slug', 'significado', 'formas', 'categoria', 'categoria_nombre', 'ejemplo',
+            'imagen_url', 'imagen_pie', 'origen', 'fuentes', 'cursos', 'enlazar', 'activo', 'actualizado_en',
+        ]
+        read_only_fields = ['actualizado_en']
+
+    def validate_formas(self, value):
+        if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
+            raise serializers.ValidationError('Debe ser una lista de textos.')
+        return [x.strip() for x in value if x.strip()]
+
+    def validate_slug(self, value):
+        if not value:
+            return value
+        qs = Glosario.objects.filter(slug=value)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError('Ya existe un término con ese slug.')
+        return value
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['imagen_url'] = _url_media(data['imagen_url']) if data.get('imagen_url') else ''
+        # Figura con rótulos (docs/contenido_lecciones.md, «Figuras con rótulos»): base sin
+        # texto + capa, leídas de la figura del curso. Sin ellas el cliente usa `imagen_url`.
+        from .glosario import rotulos_de_imagen
+        data.update(rotulos_de_imagen(instance))
+        return data
 
 class CategoriaSerializer(serializers.ModelSerializer):
     # ¿Tiene preguntas suficientes para una Sesión Temática? Solo se expone el

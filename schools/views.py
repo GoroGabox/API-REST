@@ -5,6 +5,7 @@ import re
 import tempfile
 from pathlib import Path
 
+from django.shortcuts import get_object_or_404
 from rest_framework import viewsets, status, permissions as drf_permissions
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -1184,9 +1185,64 @@ class EjercicioViewSet(viewsets.ModelViewSet):
 
 
 class GlosarioViewSet(viewsets.ModelViewSet):
+    """Glosario (`glosary/`, alias `glosario/`). Lectura: cualquier usuario autenticado;
+    escritura: admin.
+
+    - Detalle por id **o** slug (`glosary/<id|slug>/`); trae `lecciones` donde aparece.
+    - Filtros: `?curso=<id|slug|código>`, `?categoria=<id>`, `?q=` (término, formas y
+      significado, sin tildes), `?letra=A`. El no admin solo ve términos `activo`.
+    - Sin `?page=` devuelve la lista completa (los clientes muestran el glosario
+      entero con índice A–Z); con `?page=` pagina como el resto de la API.
+    """
     queryset = Glosario.objects.all()
     serializer_class = GlosarioSerializer
     permission_classes = [ReadOnlyOrAdmin]
+
+    def get_queryset(self):
+        from content_pipeline.processors.glosario_match import normalizar
+        qs = Glosario.objects.select_related('categoria', 'imagen_recurso').prefetch_related('cursos')
+        user = self.request.user
+        if not (user.is_staff or user.is_superuser):
+            qs = qs.filter(activo=True)
+        if self.action != 'list':
+            return qs
+        p = self.request.query_params
+        if curso := p.get('curso'):
+            qs = (qs.filter(cursos__id=curso) if str(curso).isdigit()
+                  else qs.filter(Q(cursos__slug=curso) | Q(cursos__codigo__iexact=curso)).distinct())
+        if (categoria := p.get('categoria')) and str(categoria).isdigit():
+            qs = qs.filter(categoria_id=categoria)
+        if p.get('activo') in ('0', '1'):
+            qs = qs.filter(activo=p['activo'] == '1')
+        terminos = list(qs.distinct())
+        if letra := (p.get('letra') or '').strip():
+            letra = normalizar(letra[:1])
+            terminos = [t for t in terminos if normalizar((t.termino or '')[:1]) == letra]
+        if q := (p.get('q') or '').strip():
+            nq = normalizar(q)
+            terminos = [t for t in terminos
+                        if nq in normalizar(' '.join([t.termino or '', t.significado or '', *(t.formas or [])]))]
+        terminos.sort(key=lambda t: (normalizar(t.termino or ''), t.id))
+        return terminos
+
+    def paginate_queryset(self, queryset):
+        if 'page' not in self.request.query_params:
+            return None
+        return super().paginate_queryset(queryset)
+
+    def get_object(self):
+        valor = str(self.kwargs.get(self.lookup_url_kwarg or self.lookup_field, ''))
+        filtro = {'pk': valor} if valor.isdigit() else {'slug': valor}
+        obj = get_object_or_404(self.get_queryset(), **filtro)
+        self.check_object_permissions(self.request, obj)
+        return obj
+
+    def retrieve(self, request, *args, **kwargs):
+        from .glosario import lecciones_del_termino
+        termino = self.get_object()
+        data = self.get_serializer(termino).data
+        data['lecciones'] = lecciones_del_termino(termino)
+        return Response(data)
 
 
 class CategoriaViewSet(viewsets.ModelViewSet):

@@ -28,3 +28,9 @@ def _leccion_base_por_borrar(sender, instance, **kwargs):
     registrar_base_eliminada(instance)
 
 
+@receiver(post_save, sender='schools.Glosario')
+@receiver(post_delete, sender='schools.Glosario')
+def _glosario_cambiado(sender, **kwargs):
+    """El índice de enlaces del glosario se recompila al cambiar un término."""
+    from .glosario import invalidar
+    invalidar()
