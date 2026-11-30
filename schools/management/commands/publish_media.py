@@ -114,6 +114,24 @@ class Command(BaseCommand):
                     subidos += nuevo
                     reutilizados += not nuevo
 
+            # Capa de rótulos: la imagen sin texto se sube igual y su URL va a meta.base_sin_texto.
+            for lesson in course.get("lessons") or []:
+                for rec in lesson.get("recursos") or []:
+                    local = rec.get("archivo_base_sin_texto")
+                    meta = rec.get("meta") or {}
+                    if not local or (meta.get("base_sin_texto") and not opts["overwrite"]):
+                        continue
+                    path = _resolve(local, base)
+                    if path is None:
+                        faltantes += 1
+                        self.stderr.write(self.style.WARNING(f"  falta el archivo {local} ({lesson.get('nombre')})"))
+                        continue
+                    fname = f"{codigo}/{hashlib.sha1(path.read_bytes()).hexdigest()[:16]}{path.suffix.lower()}"
+                    meta["base_sin_texto"], nuevo = publish("images", fname, path=path)
+                    rec["meta"] = meta
+                    subidos += nuevo
+                    reutilizados += not nuevo
+
             paginas = 0
             if opts["paginas_libro"]:
                 if not opts["contenido"] or Path(opts["contenido"]).suffix.lower() != ".pdf":

@@ -128,6 +128,88 @@ class CursoHtmlTests(SimpleTestCase):
         self.assertEqual(val["errores"], [])
 
 
+LAMINA = ('<svg viewBox="0 0 200 50" width="200" height="50"><rect x="0" y="0" width="200" height="50" '
+          'fill="var(--accent)"/><text x="196" y="30" text-anchor="end" font-family="Arial">Borde</text></svg>')
+
+
+class RenderLaminaTests(SimpleTestCase):
+    def test_motor_elegido(self):
+        from unittest.mock import patch
+
+        self.assertEqual(H.motor_lamina("pymupdf"), "pymupdf")
+        with patch.object(H, "navegador", return_value=None):
+            self.assertEqual(H.motor_lamina("auto"), "pymupdf")     # sin navegador → respaldo
+            self.assertEqual(H.motor_lamina("chrome"), "pymupdf")
+        with patch.object(H, "navegador", return_value="C:/chrome.exe"):
+            self.assertEqual(H.motor_lamina("auto"), "chrome")
+            self.assertEqual(H.motor_lamina("chrome"), "chrome")
+        with self.assertRaises(ValueError):
+            H.motor_lamina("inkscape")
+
+    def test_auto_usa_chrome_si_hay_navegador(self):
+        from unittest.mock import patch
+
+        with patch.object(H, "navegador", return_value="C:/chrome.exe"), \
+                patch.object(H, "_rasterizar_chrome", return_value=b"png-chrome") as chrome, \
+                patch.object(H, "_rasterizar_pymupdf") as pymupdf:
+            self.assertEqual(H.rasterizar_svg(LAMINA), b"png-chrome")
+        pymupdf.assert_not_called()
+        svg, _escala, vb, exe = chrome.call_args.args
+        self.assertEqual(exe, "C:/chrome.exe")
+        self.assertEqual(vb, (-4, -1, 208, 52))
+        self.assertNotIn("var(", svg)                                  # tema claro resuelto
+
+    def test_margen_amplia_el_viewbox(self):
+        s, vb = H.con_margen(LAMINA, 0.02)
+        self.assertEqual(vb, (-4, -1, 208, 52))
+        self.assertIn('viewBox="-4 -1 208 52"', s)
+        self.assertIn('width="208" height="52"', s.split(">")[0])     # tamaño de la raíz = viewBox nuevo
+        self.assertNotIn('height="50"', s.split(">")[0])
+        self.assertEqual(H.con_margen("<svg><rect/></svg>")[1], None)  # sin viewBox: igual
+
+    def test_pymupdf_con_y_sin_margen(self):
+        import pymupdf
+
+        sin = pymupdf.Pixmap(H.rasterizar_svg(LAMINA, motor="pymupdf", margen=0))
+        con = pymupdf.Pixmap(H.rasterizar_svg(LAMINA, motor="pymupdf"))
+        self.assertEqual((sin.width, sin.height), (400, 100))
+        self.assertEqual((con.width, con.height), (416, 104))
+        self.assertEqual(con.pixel(2, 2), (255, 255, 255))            # margen blanco
+
+    @unittest.skipUnless(H.navegador(), "sin Chrome/Edge instalado")
+    def test_chrome_tamano_y_fondo(self):
+        import pymupdf
+
+        pix = pymupdf.Pixmap(H.rasterizar_svg(LAMINA, motor="chrome"))
+        self.assertEqual((pix.width, pix.height), (416, 104))          # ceil(viewBox × 1,04) × 2
+        self.assertEqual(pix.pixel(2, 2)[:3], (255, 255, 255))
+        self.assertEqual(pix.pixel(208, 52)[:3], (232, 164, 0))        # --accent
+
+    def test_rerender_reemplaza_por_clave_sin_tocar_el_texto(self):
+        from schools.management.commands.rerender_laminas import clave_de, rerender
+
+        clave = clave_de(H.rasterizar_svg(LAMINA, motor="pymupdf", margen=0))
+        contenido = f"# L\n\n## Desarrollo\n\n{{{{figura:{clave}}}}}\n"
+        curso = {"lessons": [{"nombre": "L", "contenido": contenido, "recursos": [
+            {"tipo": "imagen", "rol": "figura", "clave": clave, "url": "https://x/old.png",
+             "meta": {"pie": "Pie", "hash": "viejo"}, "archivo_local": "figuras_C/old.png"},
+            {"tipo": "imagen", "rol": "figura", "clave": "F-otra", "url": "https://x/s.webp", "meta": {}},
+        ]}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            info = rerender(curso, {"lam": LAMINA}, motor="pymupdf", carpeta=Path(tmp) / "figuras_C",
+                            prefijo="figuras_C")
+            r = curso["lessons"][0]["recursos"][0]
+            self.assertTrue((Path(tmp) / r["archivo_local"]).is_file())
+        self.assertEqual(info["recursos"], 1)
+        self.assertEqual(r["clave"], clave)
+        self.assertEqual(r["url"], "")                                # publish_media lo vuelve a subir
+        self.assertEqual(r["meta"]["pie"], "Pie")
+        self.assertEqual(r["meta"]["lamina"], "lam")
+        self.assertNotEqual(r["meta"]["hash"], "viejo")
+        self.assertEqual(curso["lessons"][0]["contenido"], contenido)
+        self.assertEqual(curso["lessons"][0]["recursos"][1]["url"], "https://x/s.webp")
+
+
 class PresentacionTests(TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -163,7 +245,9 @@ class PresentacionTests(TestCase):
         (self.carpeta / "A4.md").write_text(
             '---\nlicencia: A4\ntratamiento: usted\nrenovacion: "Cada 4 años."\nfuentes:\n  - "Guía A4"\n---\n'
             "Bienvenido.\n\n{{declaracion}}\n\n{{salud_faq}}\n", encoding="utf-8")
-        c = P.componer("A4", self.urls, self.carpeta)["contenido"]
+        spec = P.componer("A4", self.urls, self.carpeta)
+        c = spec["contenido"]
+        self.assertEqual((spec["tratamiento"], P.componer("B", self.urls, self.carpeta)["tratamiento"]), ("usted", "tu"))
         self.assertIn("### Si tiene alguna condición de salud", c)
         self.assertIn("Es un documento que usted firma", c)
         for tu in ("Si tienes", "firmas en", "consulta antes", "Puedes usar", "tu Dirección"):

@@ -231,6 +231,15 @@ def manifiesto(curso: Curso, request=None) -> dict:
                 'url': url_firmada(r.url, expira_seg=URL_EXPIRA_SEG),
                 'bytes': meta.get('bytes'), 'hash': meta.get('hash'),
             })
+            # Figura con rótulos: la base sin texto se descarga como un archivo más
+            # (docs/contenido_lecciones.md, «Figuras con rótulos»).
+            base = meta.get('base_sin_texto') if r.tipo == 'imagen' else None
+            if isinstance(base, str) and _url_real(base):
+                archivos.append({
+                    'id': f'r{r.id}-base', 'leccion': lec.id, 'recurso': r.id, 'clave': r.clave,
+                    'tipo': 'imagen', 'rol': r.rol, 'variante': 'base_sin_texto', 'url_original': base,
+                    'url': url_firmada(base, expira_seg=URL_EXPIRA_SEG), 'bytes': None, 'hash': None,
+                })
         # Espejo url_* sin recurso del mismo tipo (lecciones antiguas).
         for campo, tipo in (('url_audio', 'audio'), ('url_pdf', 'pdf')):
             url = getattr(lec, campo)

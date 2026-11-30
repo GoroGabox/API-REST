@@ -1,0 +1,7 @@
+{
+  "_doc": "Decisiones humanas sobre la capa de rótulos de las figuras del libro (rerender_figuras --rotulos --revision). Clave = clave de la figura en el curso (F-…). clases: {rotulo|cifra|titulo|prosa: [inicio del texto, …]} fuerza la clase; recorte: \"completo\" (no recortar) o [x0, y0, x1, y1] en puntos del PDF; sin_capa: true deja el texto en la imagen.",
+  "F-5799cfed1b": {
+    "clases": {"rotulo": ["La banda inferior debe estar"]},
+    "nota": "Cinturón (p. 74): la línea guía de esta nota es parte de la imagen, no un trazo del PDF."
+  }
+}

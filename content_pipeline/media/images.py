@@ -284,6 +284,362 @@ def extract_pdf_figures(path: str | Path, *, dpi: int = _DPI) -> tuple[list[Figu
 
 
 # ---------------------------------------------------------------------------
+# Rótulos (capa de texto) de una figura del PDF
+# ---------------------------------------------------------------------------
+_ROTULO_VISIBLE = 0.6     # fracción mínima del alto de una línea dentro del recorte
+_VERSALITAS = re.compile(r"[-_]SC\d*$|SmallCap|Caps", re.I)   # el PDF guarda minúsculas; se ven mayúsculas
+
+
+def _lineas_rotulo(page, bbox) -> list[dict]:
+    """Líneas horizontales de texto dentro del recorte: ``{t, rect, size, color, bold}``.
+
+    Une los spans de una línea (texto concatenado, caja unida, tamaño y color del span
+    más largo). Las líneas giradas se omiten: el contrato de rótulos no tiene rotación,
+    así que quedan en la imagen."""
+    import fitz
+
+    clip = fitz.Rect(bbox)
+    out = []
+    for nb, b in enumerate(page.get_text("dict", clip=clip).get("blocks", [])):
+        if b.get("type") != 0:
+            continue
+        for ln in b.get("lines", []):
+            dx, dy = ln.get("dir", (1, 0))
+            if abs(dy) > 0.01 or dx <= 0:
+                continue
+            spans = [s for s in ln.get("spans", []) if s.get("text", "").strip()]
+            if not spans:
+                continue
+            texto = re.sub(r"\s+", " ", "".join(
+                s["text"].upper() if _VERSALITAS.search(s.get("font", "")) else s["text"]
+                for s in ln["spans"])).strip()
+            texto = re.sub(r"­$", "-", texto).replace("­", "")   # guion blando: visible solo al cortar
+            completo = fitz.Rect()
+            for s in spans:
+                completo |= fitz.Rect(s["bbox"])
+            rect = completo & clip
+            if rect.is_empty or not texto:
+                continue
+            # Línea cortada por el borde del recorte (ya se ve cortada en la figura): queda en
+            # la imagen; como rótulo se superpondría con la línea vecina.
+            if rect.height < completo.height * _ROTULO_VISIBLE:
+                continue
+            mayor = max(spans, key=lambda s: len(s["text"].strip()))
+            bold = bool(mayor.get("flags", 0) & 16) or "bold" in mayor.get("font", "").lower()
+            out.append({"t": texto, "rect": rect, "size": float(mayor["size"]), "bloque": nb,
+                        "color": f"#{int(mayor.get('color', 0)) & 0xFFFFFF:06x}", "bold": bold,
+                        "spans": [fitz.Rect(s["bbox"]) for s in spans]})
+    return out
+
+
+def rotulos_pdf(page, bbox, lineas: list[dict] | None = None) -> list[dict]:
+    """Rótulos de la figura ``bbox`` de ``page`` según ``figura_rotulos`` (fracción del recorte).
+
+    ``x, w, size`` en fracción del ancho; ``y, h`` del alto. Una línea de texto = un rótulo.
+    ``lineas`` (de ``clasificar_textos``) limita la capa a esas líneas; por defecto, todas."""
+    import fitz
+
+    from content_pipeline.processors.figura_rotulos import _r
+
+    clip = fitz.Rect(bbox)
+    W, H = clip.width or 1.0, clip.height or 1.0
+    rot = []
+    if lineas is None:
+        lineas = _lineas_rotulo(page, clip)
+    for ln in lineas:
+        r = ln["rect"]
+        x, y = max(0.0, (r.x0 - clip.x0) / W), max(0.0, (r.y0 - clip.y0) / H)
+        w, h = min(r.width / W, 1 - x), min(r.height / H, 1 - y)
+        item = {"t": ln["t"], "x": _r(x, 4), "y": _r(y, 4), "w": max(_r(w, 4), 0.0001),
+                "h": max(_r(h, 4), 0.0001), "size": max(_r(ln["size"] / W, 4), 0.0001)}
+        if ln["color"] != "#000000":
+            item["color"] = ln["color"]
+        if ln["bold"]:
+            item["peso"] = "bold"
+        rot.append(item)
+    _grupos_por_bloque(rot, lineas)
+    return rot
+
+
+def _grupos_por_bloque(rot: list[dict], lineas: list[dict]) -> None:
+    """``g`` = las líneas de un mismo rótulo: mismo bloque de texto del PDF, una debajo de
+    la otra (hueco menor que media línea). En el modo leyenda llevan un solo número."""
+    grupo = list(range(len(rot)))
+    for i in range(1, len(rot)):
+        a, b = lineas[i - 1], lineas[i]
+        hueco = b["rect"].y0 - a["rect"].y1
+        if a["bloque"] == b["bloque"] and -a["rect"].height * 0.5 < hueco < a["rect"].height * 0.5:
+            grupo[i] = grupo[i - 1]
+    tam: dict[int, int] = {}
+    for g in grupo:
+        tam[g] = tam.get(g, 0) + 1
+    ids: dict[int, int] = {}
+    for i, g in enumerate(grupo):
+        if tam[g] > 1:
+            rot[i]["g"] = ids.setdefault(g, len(ids))
+
+
+AMPLIAR_MAX = 0.15     # cuánto puede crecer el recorte por lado para no cortar un rótulo
+
+
+def ampliar_por_texto_cortado(page, bbox, max_frac: float = AMPLIAR_MAX):
+    """Recorte ampliado para que entren completas las líneas de texto que el recorte corta
+    en su borde (rótulos de la figura que el extractor dejó a medias). Cada lado crece a lo
+    sumo ``max_frac`` de la medida del recorte; una línea que exigiría más se ignora (es
+    texto del cuerpo de la página, no de la figura). Devuelve el mismo bbox si no hay nada."""
+    import fitz
+
+    clip = fitz.Rect(bbox)
+    lim = fitz.Rect(clip.x0 - clip.width * max_frac, clip.y0 - clip.height * max_frac,
+                    clip.x1 + clip.width * max_frac, clip.y1 + clip.height * max_frac) & page.rect
+    nuevo = fitz.Rect(clip)
+    for b in page.get_text("dict").get("blocks", []):
+        if b.get("type") != 0:
+            continue
+        for ln in b.get("lines", []):
+            dx, dy = ln.get("dir", (1, 0))
+            spans = [sp for sp in ln.get("spans", []) if sp.get("text", "").strip()]
+            if abs(dy) > 0.01 or dx <= 0 or not spans:
+                continue
+            r = fitz.Rect()
+            for sp in spans:
+                r |= fitz.Rect(sp["bbox"])
+            dentro = r & clip
+            if dentro.is_empty or clip.contains(r) or dentro.get_area() < r.get_area() * 0.15:
+                continue
+            if lim.contains(r):
+                nuevo |= r
+    return nuevo if nuevo != clip else clip
+
+
+# ---------------------------------------------------------------------------
+# Qué texto de la figura va a la capa
+# ---------------------------------------------------------------------------
+# El recorte de una figura del libro suele traer, además de los rótulos del dibujo, el cuadro
+# de texto en que está (prosa del libro), el título de la infografía y las cifras de una escala.
+# Solo los rótulos van a la capa; la prosa y el título se recortan fuera; las cifras se quedan.
+CLASES_TEXTO = ("rotulo", "cifra", "titulo", "prosa")
+ZONA_MAX = 0.85            # si el dibujo ocupa más que esto del recorte, el recorte no cambia
+ZONA_PIERDE_MAX = 0.15     # lo más que se puede perder del dibujo al dejar fuera la prosa
+
+
+def _mayusculas(t: str) -> bool:
+    letras = [c for c in t if c.isalpha()]
+    return len(letras) >= 3 and sum(c.isupper() for c in letras) / len(letras) >= 0.7
+
+
+def _grupos_texto(lineas: list[dict]) -> list[dict]:
+    """Párrafos o rótulos de varias líneas: líneas seguidas, una bajo otra, que se solapan en
+    x, del mismo tamaño y caja (el PDF a veces deja cada línea en su propio bloque). Una línea
+    que termina en «.», «:»… y cambia de bloque cierra el grupo."""
+    import fitz
+
+    gs: list[dict] = []
+    for ln in lineas:
+        if gs:
+            a = gs[-1]["lineas"][-1]
+            ra, rb = a["rect"], ln["rect"]
+            hueco = rb.y0 - ra.y1
+            solape = min(ra.x1, rb.x1) - max(ra.x0, rb.x0)
+            mismo = abs(a["size"] - ln["size"]) <= 0.15 * a["size"] and _mayusculas(a["t"]) == _mayusculas(ln["t"])
+            corte = a["bloque"] != ln["bloque"] and re.search(r"[.:!?]$", a["t"])
+            if mismo and not corte and solape >= 0.5 * min(ra.width, rb.width) \
+                    and -ra.height * 0.5 < hueco < ra.height * 0.5:
+                gs[-1]["lineas"].append(ln)
+                gs[-1]["rect"] |= rb
+                continue
+        gs.append({"lineas": [ln], "rect": fitz.Rect(ln["rect"])})
+    for g in gs:
+        g["t"] = " ".join(x["t"] for x in g["lineas"])
+    return gs
+
+
+def _tiene_guia(g: dict, segmentos, clip) -> bool:
+    """El grupo tiene una línea guía: un trazo corto que nace junto al texto y se aleja.
+    Las horizontales/verticales largas son marcos o divisorias, no guías."""
+    import fitz
+
+    lh = max(x["rect"].height for x in g["lineas"])
+    r = g["rect"]
+    zona = fitz.Rect(r.x0 - lh, r.y0 - lh, r.x1 + lh, r.y1 + lh)
+    for p, q in segmentos:
+        largo = abs(p - q)
+        if largo < 2 or largo > 0.5 * max(clip.width, clip.height):
+            continue
+        if (abs(p.y - q.y) < 1 and largo >= 0.25 * clip.width) or (abs(p.x - q.x) < 1 and largo >= 0.25 * clip.height):
+            continue
+        if (p in zona) != (q in zona):
+            return True
+    return False
+
+
+def _es_vineta(d) -> bool:
+    r = d["rect"]
+    return bool(d.get("fill")) and all(it[0] in ("re", "qu") for it in d["items"]) \
+        and r.width < 7 and r.height < 7 and 0.6 < r.width / max(r.height, 0.1) < 1.6
+
+
+def _palabras(t: str) -> list[str]:
+    return [w for w in re.findall(r"[a-z0-9]+", _norm(t)) if len(w) > 2]
+
+
+def clasificar_textos(page, bbox, pie: str = "", forzar: dict | None = None) -> list[dict]:
+    """Grupos de texto del recorte (``{t, rect, lineas, clase}``). ``clase``: ``cifra`` (número,
+    medida o letra suelta: parte del dibujo), ``titulo`` (mayúsculas de la infografía o el mismo
+    nombre del pie), ``prosa`` (párrafo o ítem con viñeta del cuadro de texto, sin línea guía)
+    o ``rotulo`` (lo único que va a la capa).
+
+    ``forzar`` = ``{clase: [inicio del texto, …]}`` (decisión humana de ``figuras_revision.json``)."""
+    import fitz
+
+    from content_pipeline.processors.figura_rotulos import es_cifra
+
+    clip = fitz.Rect(bbox)
+    W, H = clip.width or 1.0, clip.height or 1.0
+    gs = _grupos_texto(_lineas_rotulo(page, clip))
+    dibujos = [d for d in page.get_drawings() if d["rect"].intersects(clip)]
+    segmentos = [(fitz.Point(it[1]), fitz.Point(it[2])) for d in dibujos for it in d["items"] if it[0] == "l"]
+    vinetas = [d["rect"] for d in dibujos if _es_vineta(d)]
+    pie_p = set(_palabras(pie))
+    for g in gs:
+        r, t = g["rect"], g["t"]
+        nl, npal = len(g["lineas"]), len(t.split())
+        l0 = g["lineas"][0]["rect"]
+        vineta = any(l0.x0 - 18 <= v.x1 <= l0.x0 + 1 and l0.y0 <= (v.y0 + v.y1) / 2 <= l0.y1 for v in vinetas)
+        pw = _palabras(t)
+        en_pie = len(pw) >= 3 and bool(pie_p) and sum(w in pie_p for w in pw) >= 0.8 * len(pw) \
+            and len(pie_p & set(pw)) >= 0.5 * len(pie_p)
+        en_borde = r.y0 - clip.y0 < 0.15 * H or clip.y1 - r.y1 < 0.15 * H
+        if es_cifra(t):
+            g["clase"] = "cifra"
+        elif _mayusculas(t) and r.width >= 0.2 * W and npal >= 3:
+            g["clase"] = "titulo"
+        elif en_pie and nl <= 2 and en_borde:
+            g["clase"] = "titulo"                      # el nombre de la imagen: ya es el pie
+        elif vineta:
+            g["clase"] = "prosa"                       # ítem de una lista con viñetas
+        elif ((nl >= 3 or npal >= 8) and r.width >= 0.3 * W or nl >= 5) and not _tiene_guia(g, segmentos, clip):
+            g["clase"] = "prosa"
+        else:
+            g["clase"] = "rotulo"
+        for clase, inicios in (forzar or {}).items():
+            if clase in CLASES_TEXTO and any(_norm(t).startswith(_norm(i)) for i in inicios):
+                g["clase"] = clase
+    return gs
+
+
+def _graficos(page, clip, gs: list[dict]) -> tuple[list, list]:
+    """Cajas de lo dibujado en el recorte (imágenes y trazos) y, aparte, lo descartado por ser
+    marco, banda de título, subrayado o divisoria (el margen del recorte nuevo no debe tocarlo)."""
+    import fitz
+
+    A = clip.get_area()
+    texto = [g["rect"] for g in gs if g["clase"] in ("prosa", "titulo")]
+    titulos = [g["rect"] for g in gs if g["clase"] == "titulo"]
+    out, fuera = [], []
+    dibujos = [d for d in page.get_drawings() if d["rect"].intersects(clip)]
+    # Cuadros de texto del libro: fondo relleno que contiene prosa o título.
+    cajas = [d["rect"] for d in dibujos if d.get("fill") and any(d["rect"].contains(t) for t in texto)]
+    for info in page.get_image_info():
+        r = fitz.Rect(info["bbox"]) & clip
+        if not r.is_empty and r.get_area() < 0.6 * A:
+            out.append(r)
+    for d in dibujos:
+        r = d["rect"] & clip
+        if r.is_empty or r.get_area() >= 0.6 * A or _es_vineta(d):
+            continue
+        if (any(d["rect"] != c and d["rect"].intersects(c) and not d["rect"].contains(c) for c in cajas)
+                or any(fitz.Rect(t.x0 - 6, t.y0 - 6, t.x1 + 6, t.y1 + 6).contains(r) or r.contains(t) for t in texto)
+                or (r.width >= 0.6 * clip.width and r.height < 0.2 * clip.height)
+                or (r.height < 0.25 * clip.height and any(r.intersects(t) for t in titulos))
+                or (r.width < 3 and r.height >= 0.6 * clip.height) or (r.height < 3 and r.width >= 0.6 * clip.width)):
+            fuera.append(r)                            # adorno del cuadro de texto, subrayado, banda o divisoria
+            continue
+        out.append(r)
+    return out, fuera
+
+
+def _area_en(rects, z) -> float:
+    return sum((r & z).get_area() for r in rects if r.intersects(z))
+
+
+def zona_grafica(page, bbox, grupos: list[dict]):
+    """Recorte con solo el dibujo y sus rótulos, sin la prosa ni el título del cuadro de texto
+    en que está la figura. Corre el lado que menos dibujo pierde hasta dejar fuera cada línea de
+    prosa/título; la que no se puede dejar fuera sin perder más de ``ZONA_PIERDE_MAX`` del dibujo
+    queda adentro (texto que rodea el dibujo: quien renderiza la borra, ver ``render_sin_texto``).
+    ``None`` si no hay nada que quitar o si el dibujo ocupa casi todo el recorte."""
+    import fitz
+
+    clip = fitz.Rect(bbox)
+    fuera = [ln["rect"] for g in grupos if g["clase"] in ("prosa", "titulo") for ln in g["lineas"]]
+    if not fuera:
+        return None
+    graf, descartes = _graficos(page, clip, grupos)
+    z = fitz.Rect()
+    for r in graf:
+        z |= r
+    if z.is_empty:
+        return None
+    for g in grupos:
+        if g["clase"] in ("rotulo", "cifra"):
+            z |= g["rect"]                             # los rótulos son parte de la figura
+    total = _area_en(graf, z)
+    quedan: list = []
+    for _ in range(60):
+        tapadas = [r for r in fuera if (r & z).get_area() > 0.02 * r.get_area() and r not in quedan]
+        if not tapadas:
+            break
+        t = tapadas[0]
+        cand = [fitz.Rect(z.x0, max(z.y0, t.y1 + 1), z.x1, z.y1), fitz.Rect(z.x0, z.y0, z.x1, min(z.y1, t.y0 - 1)),
+                fitz.Rect(max(z.x0, t.x1 + 1), z.y0, z.x1, z.y1), fitz.Rect(z.x0, z.y0, min(z.x1, t.x0 - 1), z.y1)]
+        cand = [c for c in cand if not c.is_empty and c.width > 10 and c.height > 10]
+        mejor = max(cand, key=lambda c: (_area_en(graf, c), c.get_area()), default=None)
+        if mejor is None or _area_en(graf, mejor) < (1 - ZONA_PIERDE_MAX) * total:
+            quedan.append(t)                           # rodea el dibujo: se borra al renderizar
+            continue
+        z = mejor
+    # Margen del 2 % por lado, salvo que el lado toque prosa, una banda o una divisoria.
+    m = 0.02 * max(z.width, z.height)
+    estorbos = fuera + descartes
+    x0, y0, x1, y1 = z.x0, z.y0, z.x1, z.y1
+    for lado, franja in (("x0", fitz.Rect(z.x0 - m, z.y0, z.x0, z.y1)), ("y0", fitz.Rect(z.x0, z.y0 - m, z.x1, z.y0)),
+                         ("x1", fitz.Rect(z.x1, z.y0, z.x1 + m, z.y1)), ("y1", fitz.Rect(z.x0, z.y1, z.x1, z.y1 + m))):
+        if any(franja.intersects(e) and not z.contains(e) for e in estorbos):
+            continue
+        x0, y0, x1, y1 = (x0 - m if lado == "x0" else x0, y0 - m if lado == "y0" else y0,
+                          x1 + m if lado == "x1" else x1, y1 + m if lado == "y1" else y1)
+    z = fitz.Rect(x0, y0, x1, y1) & clip
+    if z.get_area() >= ZONA_MAX * clip.get_area():
+        return None
+    return fitz.Rect([round(v, 1) for v in z])
+
+
+def render_sin_texto(doc, pagina: int, bbox, dpi: int, lineas: list[dict] | None = None):
+    """Pixmap del recorte ``bbox`` de la página ``pagina`` (1-based) **sin** su texto.
+
+    Trabaja sobre una copia de la página (el documento no cambia): redacta cada span de
+    las líneas que ``rotulos_pdf`` exporta (o solo ``lineas``: las que van a la capa; cifras,
+    títulos y prosa quedan en la imagen), sin tocar imágenes ni trazos, y renderiza el mismo
+    recorte al mismo dpi → mismo tamaño que la figura con texto."""
+    import fitz
+
+    clip = fitz.Rect(bbox)
+    copia = fitz.open()
+    try:
+        copia.insert_pdf(doc, from_page=pagina - 1, to_page=pagina - 1)
+        page = copia[0]
+        for ln in (_lineas_rotulo(page, clip) if lineas is None else lineas):
+            for s in ln["spans"]:
+                page.add_redact_annot(s, fill=False)
+        page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_NONE, graphics=fitz.PDF_REDACT_LINE_ART_NONE,
+                              text=fitz.PDF_REDACT_TEXT_REMOVE)
+        return page.get_pixmap(clip=clip, dpi=dpi)
+    finally:
+        copia.close()
+
+
+# ---------------------------------------------------------------------------
 # Word
 # ---------------------------------------------------------------------------
 def extract_docx_figures(path: str | Path, *, archivo: int = 0, orden_inicial: int = 0) -> tuple[list[Figura], Counter]:

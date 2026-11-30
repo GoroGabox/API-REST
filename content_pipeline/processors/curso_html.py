@@ -52,16 +52,286 @@ def extraer(html_path: str | Path) -> dict[str, Any]:
     return json.loads(r.stdout.decode("utf-8"))
 
 
-def rasterizar_svg(svg: str, escala: float = 2.0) -> bytes:
-    """SVG de una lámina → PNG (PyMuPDF), resolviendo las variables CSS del tema claro."""
-    import pymupdf
+MARGEN_LAMINA = 0.02          # fracción del viewBox agregada a cada lado (rótulos pegados al borde)
+NAVEGADORES = (
+    r"C:/Program Files/Google/Chrome/Application/chrome.exe",
+    r"C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+    r"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    r"C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+    "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+)
 
+
+def navegador() -> str | None:
+    """Ruta de Chrome (o Edge como respaldo) instalado; ``None`` si no hay."""
+    import os
+
+    env = os.environ.get("LAMINAS_NAVEGADOR")
+    for p in ([env] if env else []) + list(NAVEGADORES):
+        if p and Path(p).is_file():
+            return p
+    return None
+
+
+def motor_lamina(motor: str = "auto") -> str:
+    """Motor efectivo: ``chrome`` si se pide (o en ``auto``) y hay navegador; si no ``pymupdf``."""
+    if motor not in ("auto", "chrome", "pymupdf"):
+        raise ValueError(f"motor desconocido: {motor}")
+    if motor == "pymupdf":
+        return "pymupdf"
+    return "chrome" if navegador() else "pymupdf"
+
+
+def _svg_tema(svg: str) -> str:
     s = re.sub(r"var\((--[\w-]+)\)", lambda m: _VARS.get(m.group(1), "#1d1f22"), svg)
     if "xmlns=" not in s[:200]:
         s = s.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"', 1)
+    return s
+
+
+def viewbox(svg: str) -> tuple[float, float, float, float] | None:
+    m = re.search(r'<svg\b[^>]*\bviewBox\s*=\s*["\']([^"\']+)["\']', svg)
+    if not m:
+        return None
+    try:
+        x, y, w, h = (float(v) for v in re.split(r"[\s,]+", m.group(1).strip()))
+    except ValueError:
+        return None
+    return x, y, w, h
+
+
+def con_margen(svg: str, margen: float = MARGEN_LAMINA) -> tuple[str, tuple[float, float, float, float] | None]:
+    """Amplía el ``viewBox`` ``margen`` (fracción) a cada lado; devuelve (svg, viewBox nuevo)."""
+    vb = viewbox(svg)
+    if vb is None:
+        return svg, None
+    x, y, w, h = vb
+    nuevo = (x - w * margen, y - h * margen, w * (1 + 2 * margen), h * (1 + 2 * margen))
+    txt = " ".join(f"{v:g}" for v in nuevo)
+    s = re.sub(r'(<svg\b[^>]*\bviewBox\s*=\s*["\'])[^"\']+(["\'])', lambda m: m.group(1) + txt + m.group(2),
+               svg, count=1)
+    # El tamaño de la raíz pasa a ser el del viewBox nuevo (un width/height previos
+    # deformarían la proporción; PyMuPDF lo necesita para no inventar uno).
+    m = re.search(r"<svg\b[^>]*>", s)
+    raiz = re.sub(r'\s(?:width|height)\s*=\s*["\'][^"\']*["\']', "", m.group(0))
+    raiz = raiz.replace("<svg", f'<svg width="{nuevo[2]:g}" height="{nuevo[3]:g}"', 1)
+    s = s[:m.start()] + raiz + s[m.end():]
+    return s, nuevo
+
+
+def _rasterizar_pymupdf(s: str, escala: float) -> bytes:
+    import pymupdf
+
     doc = pymupdf.open(stream=s.encode("utf-8"), filetype="svg")
     pix = doc[0].get_pixmap(matrix=pymupdf.Matrix(escala, escala), alpha=False)
     return pix.tobytes("png")
+
+
+# Fuentes del HTML (Google Fonts en el original) resueltas SIN red: «Source Sans 3» →
+# la instalada (o su versión anterior «Source Sans Pro», mismo diseño y métricas);
+# «Barlow Condensed» se resuelve por nombre si está instalada. Lo que falte cae en Arial
+# (la cadena de respaldo del propio SVG).
+_FUENTES_LOCALES = "".join(
+    "@font-face{font-family:'Source Sans 3';font-weight:%s;src:%s}" % (
+        peso, ",".join(f"local('{n}')" for n in nombres))
+    for peso, nombres in (
+        ("400", ("Source Sans 3", "SourceSans3-Regular", "Source Sans Pro", "SourceSansPro-Regular")),
+        ("600", ("Source Sans 3 SemiBold", "SourceSans3-SemiBold", "Source Sans Pro SemiBold",
+                 "SourceSansPro-SemiBold")),
+        ("700", ("Source Sans 3 Bold", "SourceSans3-Bold", "Source Sans Pro Bold", "SourceSansPro-Bold")),
+    ))
+
+
+def _html_lamina(s: str, vb: tuple[float, float, float, float] | None, script: str = "") -> tuple[str, int, int]:
+    """HTML mínimo (fondo blanco, fuentes del curso o Arial) con la lámina a ``viewBox`` px."""
+    import math
+
+    w, h = (vb[2], vb[3]) if vb else (640.0, 360.0)
+    cw, ch = math.ceil(w), math.ceil(h)
+    html = ("<!DOCTYPE html><html><head><meta charset='utf-8'><style>" + _FUENTES_LOCALES +
+            "html,body{margin:0;padding:0;background:#fff;overflow:hidden}"
+            f"body{{width:{cw}px;height:{ch}px;color:{_VARS['--fg']};"
+            "font-family:'Source Sans 3',Arial,Helvetica,sans-serif}"
+            f"svg{{display:block;width:{cw}px;height:{ch}px}}"
+            "</style></head><body>" + s + script + "</body></html>")
+    return html, cw, ch
+
+
+def _rasterizar_chrome(s: str, escala: float, vb: tuple[float, float, float, float] | None,
+                       exe: str) -> bytes:
+    """Captura headless de un HTML mínimo (fondo blanco, fuentes del curso o Arial) a ``viewBox × escala``."""
+    import tempfile
+
+    html, cw, ch = _html_lamina(s, vb)
+    with tempfile.TemporaryDirectory(prefix="lamina_") as tmp:
+        src, png = Path(tmp) / "l.html", Path(tmp) / "l.png"
+        src.write_text(html, encoding="utf-8")
+        cmd = [exe, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
+               "--no-default-browser-check", "--disable-extensions", "--mute-audio", "--virtual-time-budget=3000",
+               f"--user-data-dir={Path(tmp) / 'perfil'}", f"--force-device-scale-factor={escala:g}",
+               f"--window-size={cw},{ch}", "--default-background-color=FFFFFFFF",
+               f"--screenshot={png}", src.as_uri()]
+        r = subprocess.run(cmd, capture_output=True, timeout=90)
+        if not png.is_file():
+            raise RuntimeError(f"el navegador no generó la captura (código {r.returncode}): "
+                               f"{r.stderr.decode('utf-8', 'replace')[-400:]}")
+        return png.read_bytes()
+
+
+def rasterizar_svg(svg: str, escala: float = 2.0, motor: str = "auto",
+                   margen: float = MARGEN_LAMINA) -> bytes:
+    """SVG de una lámina → PNG, resolviendo las variables CSS del tema claro.
+
+    ``motor``: ``chrome`` (Chrome/Edge headless: tipografía Arial real y texto completo),
+    ``pymupdf`` (respaldo; usa una fuente serif de reemplazo y rompe algunas láminas) o
+    ``auto`` (chrome si hay navegador). ``margen`` amplía el ``viewBox`` a cada lado.
+    """
+    efectivo = motor_lamina(motor)
+    s, vb = con_margen(_svg_tema(svg), margen) if margen else (_svg_tema(svg), viewbox(svg))
+    if efectivo == "chrome":
+        return _rasterizar_chrome(s, escala, vb, navegador())
+    return _rasterizar_pymupdf(s, escala)
+
+
+# ---------------------------------------------------------------------------
+# Rótulos de una lámina (capa interactiva, ver figura_rotulos.py)
+# ---------------------------------------------------------------------------
+
+# Corre en el navegador sobre la lámina ya dibujada (con el mismo margen que el PNG):
+# por cada <text> (o cada <tspan> posicionado), su caja en fracción del SVG, tamaño de
+# fuente efectivo, color, peso y alineación; y si está DENTRO DE UNA SEÑAL (bajo el
+# centro del texto hay una forma con relleno o borde de color saturado: rojo, amarillo,
+# azul…), en cuyo caso el texto es parte de la señal y se queda en la imagen.
+_JS_MEDIR = r"""<script>
+(async () => {
+  await document.fonts.ready;
+  const svg = document.querySelector('svg'), R = svg.getBoundingClientRect();
+  const hex = c => { const m = (c || '').match(/\d+(\.\d+)?/g); if (!m) return null;
+    return '#' + m.slice(0, 3).map(v => (+v | 0).toString(16).padStart(2, '0')).join(''); };
+  const sat = c => { const m = (c || '').match(/\d+(\.\d+)?/g); if (!m || (m[3] !== undefined && +m[3] === 0)) return false;
+    const [r, g, b] = m.slice(0, 3).map(Number), mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    return mx > 90 && (mx - mn) / mx > 0.45; };
+  const textos = [...svg.querySelectorAll('text')];
+  textos.forEach(t => t.style.visibility = 'hidden');
+  const out = [];
+  textos.forEach((t, i) => {
+    const posic = [...t.querySelectorAll('tspan')].filter(s => s.hasAttribute('x') || s.hasAttribute('y') || s.hasAttribute('dy'));
+    const partes = posic.length ? posic : [t];
+    partes.forEach(p => {
+      const txt = (p.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!txt) return;
+      const b = p.getBoundingClientRect(), cs = getComputedStyle(p);
+      const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+      const senal = document.elementsFromPoint(cx, cy).some(el => el !== svg && el.closest('svg') === svg &&
+        !['text', 'tspan', 'g'].includes(el.tagName) &&
+        (sat(getComputedStyle(el).fill) || (sat(getComputedStyle(el).stroke) && +getComputedStyle(el).strokeWidth.replace('px','') >= 2)));
+      const m = (p.getScreenCTM && p.getScreenCTM()) || t.getScreenCTM(), esc = m ? Math.hypot(m.a, m.b) : 1;
+      out.push({i, t: txt, x: (b.left - R.left) / R.width, y: (b.top - R.top) / R.height,
+        w: b.width / R.width, h: b.height / R.height, size: parseFloat(cs.fontSize) * esc / R.width,
+        color: hex(cs.fill), peso: (+cs.fontWeight >= 600 || cs.fontWeight === 'bold') ? 'bold' : 'normal',
+        anchor: cs.textAnchor || 'start', senal});
+    });
+  });
+  const pre = document.createElement('pre'); pre.id = 'medidas'; pre.textContent = JSON.stringify(out);
+  document.body.appendChild(pre);
+})();
+</script>"""
+
+
+def medir_textos(svg: str, margen: float = MARGEN_LAMINA) -> list[dict[str, Any]]:
+    """Textos de una lámina medidos en Chrome sobre el mismo encuadre del PNG
+    (``con_margen``): ``[{i, t, x, y, w, h, size, color, peso, anchor, senal}]`` en fracción."""
+    import tempfile
+    from html import unescape
+
+    exe = navegador()
+    if not exe:
+        raise RuntimeError("medir_textos necesita Chrome o Edge (o LAMINAS_NAVEGADOR).")
+    s, vb = con_margen(_svg_tema(svg), margen) if margen else (_svg_tema(svg), viewbox(svg))
+    html, cw, ch = _html_lamina(s, vb, _JS_MEDIR)
+    with tempfile.TemporaryDirectory(prefix="lamina_") as tmp:
+        src = Path(tmp) / "m.html"
+        src.write_text(html, encoding="utf-8")
+        cmd = [exe, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+               "--disable-extensions", "--mute-audio", "--virtual-time-budget=5000",
+               f"--user-data-dir={Path(tmp) / 'perfil'}", f"--window-size={cw},{ch}", "--dump-dom", src.as_uri()]
+        r = subprocess.run(cmd, capture_output=True, timeout=90)
+    m = re.search(r'<pre id="medidas">(.*?)</pre>', r.stdout.decode("utf-8", "replace"), re.S)
+    if not m:
+        raise RuntimeError("el navegador no devolvió las medidas de los textos")
+    return json.loads(unescape(m.group(1)))
+
+
+def rotulos_svg(svg: str, margen: float = MARGEN_LAMINA) -> tuple[list[dict[str, Any]], set[int]]:
+    """Rótulos de la capa (los textos que NO son parte de una señal) y los índices de
+    ``<text>`` que hay que quitar del SVG para la base. Un ``<text>`` con alguna parte
+    dentro de una señal se queda entero en la imagen."""
+    from .figura_rotulos import es_cifra, validar
+
+    medidas = medir_textos(svg, margen)
+    # Dentro de una señal, o una cifra (la «P» del ícono de freno, un número de pista, «131»,
+    # «50 m»): es parte del dibujo y se queda en la imagen.
+    en_senal = {d["i"] for d in medidas if d["senal"] or es_cifra(d["t"])}
+    rot, quitar = [], set()
+    for d in medidas:
+        if d["i"] in en_senal:
+            continue
+        quitar.add(d["i"])
+        r = {"t": d["t"], **{k: round(min(1.0, max(0.0, d[k])), 4) for k in ("x", "y", "w", "h")},
+             "size": round(max(0.0001, d["size"]), 4)}
+        if d.get("color") and d["color"] != "#000000":
+            r["color"] = d["color"]
+        if d.get("peso") == "bold":
+            r["peso"] = "bold"
+        if d.get("anchor") in ("middle", "end"):
+            r["anchor"] = d["anchor"]
+        rot.append(r)
+    agrupar_lineas(rot)
+    errores = validar(rot)
+    if errores:
+        raise ValueError("; ".join(errores[:5]))
+    return rot, quitar
+
+
+def agrupar_lineas(rot: list[dict[str, Any]]) -> None:
+    """Pone ``g`` a las líneas de un mismo rótulo (una debajo de otra, misma alineación y
+    eje, separación menor que media línea): en el modo leyenda llevan un solo número."""
+    def eje(r):
+        a = r.get("anchor", "start")
+        return r["x"] + (r["w"] / 2 if a == "middle" else r["w"] if a == "end" else 0)
+
+    grupo = list(range(len(rot)))
+    orden = sorted(range(len(rot)), key=lambda i: (rot[i]["y"], rot[i]["x"]))
+    for a_pos, i in enumerate(orden):
+        for j in orden[a_pos + 1:]:
+            ri, rj = rot[i], rot[j]
+            hueco = rj["y"] - (ri["y"] + ri["h"])
+            if hueco > ri["h"] * 0.5:
+                break
+            if (ri.get("anchor", "start") == rj.get("anchor", "start") and abs(eje(ri) - eje(rj)) < 0.02
+                    and hueco > -ri["h"] * 0.5 and grupo[j] == j):
+                grupo[j] = grupo[i]
+                break
+    tamanos: dict[int, int] = {}
+    for g in grupo:
+        tamanos[g] = tamanos.get(g, 0) + 1
+    ids: dict[int, int] = {}
+    for i, g in enumerate(grupo):
+        if tamanos[g] > 1:
+            rot[i]["g"] = ids.setdefault(g, len(ids))
+
+
+def svg_sin_textos(svg: str, quitar: set[int]) -> str:
+    """El SVG sin los ``<text>`` de índice (orden del documento) en ``quitar``."""
+    n = -1
+
+    def repl(m):
+        nonlocal n
+        n += 1
+        return "" if n in quitar else m.group(0)
+
+    return re.sub(r"<text\b.*?</text>", repl, svg, flags=re.S)
 
 
 # ---------------------------------------------------------------------------

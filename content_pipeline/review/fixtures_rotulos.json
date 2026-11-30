@@ -1,0 +1,1840 @@
+{
+ "anchos": [
+  360,
+  1024
+ ],
+ "validar": [
+  {
+   "nombre": "valido_completo",
+   "rotulos": [
+    {
+     "t": "Tacómetro",
+     "x": 0.62,
+     "y": 0.18,
+     "w": 0.16,
+     "h": 0.05,
+     "size": 0.022,
+     "color": "#1a1a1a",
+     "peso": "bold",
+     "anchor": "middle"
+    },
+    {
+     "t": "Velocímetro",
+     "x": 0.2,
+     "y": 0.181,
+     "w": 0.18,
+     "h": 0.05,
+     "size": 0.022,
+     "anchor": "middle"
+    },
+    {
+     "t": "Testigo de freno de mano",
+     "x": 0.05,
+     "y": 0.8,
+     "w": 0.3,
+     "h": 0.04,
+     "size": 0.018,
+     "color": "#c00"
+    }
+   ],
+   "esperado": []
+  },
+  {
+   "nombre": "valido_minimo",
+   "rotulos": [
+    {
+     "t": "A",
+     "x": 0,
+     "y": 0,
+     "w": 1,
+     "h": 1,
+     "size": 0.05
+    }
+   ],
+   "esperado": []
+  },
+  {
+   "nombre": "roza_el_borde_tolerado",
+   "rotulos": [
+    {
+     "t": "A",
+     "x": 0.9,
+     "y": 0.95,
+     "w": 0.105,
+     "h": 0.055,
+     "size": 0.05
+    }
+   ],
+   "esperado": []
+  },
+  {
+   "nombre": "no_es_lista",
+   "rotulos": {
+    "t": "A"
+   },
+   "esperado": [
+    "rotulos debe ser una lista"
+   ]
+  },
+  {
+   "nombre": "no_es_objeto",
+   "rotulos": [
+    "A",
+    null
+   ],
+   "esperado": [
+    "rótulo 1: no es un objeto",
+    "rótulo 2: no es un objeto"
+   ]
+  },
+  {
+   "nombre": "faltan_campos",
+   "rotulos": [
+    {
+     "x": 0.1
+    }
+   ],
+   "esperado": [
+    "rótulo 1: falta el texto (t)",
+    "rótulo 1: y debe ser un número",
+    "rótulo 1: w debe ser un número",
+    "rótulo 1: h debe ser un número",
+    "rótulo 1: size debe ser un número"
+   ]
+  },
+  {
+   "nombre": "fuera_de_rango_y_cero",
+   "rotulos": [
+    {
+     "t": "A",
+     "x": -0.1,
+     "y": 1.5,
+     "w": 0,
+     "h": 0.1,
+     "size": 0
+    }
+   ],
+   "esperado": [
+    "rótulo 1: x fuera de 0–1",
+    "rótulo 1: y fuera de 0–1",
+    "rótulo 1: w debe ser mayor que 0",
+    "rótulo 1: size debe ser mayor que 0"
+   ]
+  },
+  {
+   "nombre": "booleano_no_es_numero",
+   "rotulos": [
+    {
+     "t": "A",
+     "x": true,
+     "y": 0,
+     "w": 0.1,
+     "h": 0.1,
+     "size": 0.05
+    }
+   ],
+   "esperado": [
+    "rótulo 1: x debe ser un número"
+   ]
+  },
+  {
+   "nombre": "se_sale",
+   "rotulos": [
+    {
+     "t": "A",
+     "x": 0.8,
+     "y": 0.9,
+     "w": 0.3,
+     "h": 0.2,
+     "size": 0.05
+    }
+   ],
+   "esperado": [
+    "rótulo 1: se sale por la derecha",
+    "rótulo 1: se sale por abajo"
+   ]
+  },
+  {
+   "nombre": "estilos_invalidos",
+   "rotulos": [
+    {
+     "t": "A",
+     "x": 0,
+     "y": 0,
+     "w": 0.1,
+     "h": 0.1,
+     "size": 0.05,
+     "color": "rojo",
+     "peso": "700",
+     "anchor": "left"
+    }
+   ],
+   "esperado": [
+    "rótulo 1: color inválido (#rgb o #rrggbb)",
+    "rótulo 1: peso inválido (normal|bold)",
+    "rótulo 1: anchor inválido (start|middle|end)"
+   ]
+  },
+  {
+   "nombre": "grupo_invalido",
+   "rotulos": [
+    {
+     "t": "A",
+     "x": 0,
+     "y": 0,
+     "w": 0.1,
+     "h": 0.1,
+     "size": 0.05,
+     "g": -1
+    },
+    {
+     "t": "B",
+     "x": 0,
+     "y": 0,
+     "w": 0.1,
+     "h": 0.1,
+     "size": 0.05,
+     "g": 1.5
+    },
+    {
+     "t": "C",
+     "x": 0,
+     "y": 0,
+     "w": 0.1,
+     "h": 0.1,
+     "size": 0.05,
+     "g": true
+    }
+   ],
+   "esperado": [
+    "rótulo 1: g inválido (entero >= 0)",
+    "rótulo 2: g inválido (entero >= 0)",
+    "rótulo 3: g inválido (entero >= 0)"
+   ]
+  },
+  {
+   "nombre": "estilos_nulos_son_por_defecto",
+   "rotulos": [
+    {
+     "t": "A",
+     "x": 0,
+     "y": 0,
+     "w": 0.1,
+     "h": 0.1,
+     "size": 0.05,
+     "color": null,
+     "peso": null,
+     "anchor": null
+    }
+   ],
+   "esperado": []
+  }
+ ],
+ "posiciones": [
+  {
+   "nombre": "tablero_leyenda_en_celular",
+   "rotulos": [
+    {
+     "t": "Tacómetro",
+     "x": 0.62,
+     "y": 0.18,
+     "w": 0.16,
+     "h": 0.05,
+     "size": 0.022,
+     "color": "#1a1a1a",
+     "peso": "bold",
+     "anchor": "middle"
+    },
+    {
+     "t": "Velocímetro",
+     "x": 0.2,
+     "y": 0.181,
+     "w": 0.18,
+     "h": 0.05,
+     "size": 0.022,
+     "anchor": "middle"
+    },
+    {
+     "t": "Testigo de freno de mano",
+     "x": 0.05,
+     "y": 0.8,
+     "w": 0.3,
+     "h": 0.04,
+     "size": 0.018,
+     "color": "#c00"
+    }
+   ],
+   "esperado": {
+    "360": {
+     "alto": 180,
+     "resultado": {
+      "modo": "leyenda",
+      "min_px": 11,
+      "rotulos": [
+       {
+        "n": 1,
+        "i": 1,
+        "t": "Velocímetro",
+        "marcador": true,
+        "left_pct": 20.0,
+        "top_pct": 18.1,
+        "width_pct": 18.0,
+        "height_pct": 5.0,
+        "x_px": 72.0,
+        "y_px": 32.58,
+        "w_px": 64.8,
+        "h_px": 9.0,
+        "centro_x_px": 104.4,
+        "centro_y_px": 37.08,
+        "font_px": 7.92,
+        "anchor": "middle",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 0,
+        "t": "Tacómetro",
+        "marcador": true,
+        "left_pct": 62.0,
+        "top_pct": 18.0,
+        "width_pct": 16.0,
+        "height_pct": 5.0,
+        "x_px": 223.2,
+        "y_px": 32.4,
+        "w_px": 57.6,
+        "h_px": 9.0,
+        "centro_x_px": 252.0,
+        "centro_y_px": 36.9,
+        "font_px": 7.92,
+        "anchor": "middle",
+        "peso": "bold",
+        "color": "#1a1a1a"
+       },
+       {
+        "n": 3,
+        "i": 2,
+        "t": "Testigo de freno de mano",
+        "marcador": true,
+        "left_pct": 5.0,
+        "top_pct": 80.0,
+        "width_pct": 30.0,
+        "height_pct": 4.0,
+        "x_px": 18.0,
+        "y_px": 144.0,
+        "w_px": 108.0,
+        "h_px": 7.2,
+        "centro_x_px": 72.0,
+        "centro_y_px": 147.6,
+        "font_px": 6.48,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#c00"
+       }
+      ],
+      "leyenda": [
+       {
+        "n": 1,
+        "t": "Velocímetro"
+       },
+       {
+        "n": 2,
+        "t": "Tacómetro"
+       },
+       {
+        "n": 3,
+        "t": "Testigo de freno de mano"
+       }
+      ]
+     }
+    },
+    "1024": {
+     "alto": 512,
+     "resultado": {
+      "modo": "capa",
+      "min_px": 11,
+      "rotulos": [
+       {
+        "n": 1,
+        "i": 1,
+        "t": "Velocímetro",
+        "marcador": true,
+        "left_pct": 20.0,
+        "top_pct": 18.1,
+        "width_pct": 18.0,
+        "height_pct": 5.0,
+        "x_px": 204.8,
+        "y_px": 92.67,
+        "w_px": 184.32,
+        "h_px": 25.6,
+        "centro_x_px": 296.96,
+        "centro_y_px": 105.47,
+        "font_px": 22.53,
+        "anchor": "middle",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 0,
+        "t": "Tacómetro",
+        "marcador": true,
+        "left_pct": 62.0,
+        "top_pct": 18.0,
+        "width_pct": 16.0,
+        "height_pct": 5.0,
+        "x_px": 634.88,
+        "y_px": 92.16,
+        "w_px": 163.84,
+        "h_px": 25.6,
+        "centro_x_px": 716.8,
+        "centro_y_px": 104.96,
+        "font_px": 22.53,
+        "anchor": "middle",
+        "peso": "bold",
+        "color": "#1a1a1a"
+       },
+       {
+        "n": 3,
+        "i": 2,
+        "t": "Testigo de freno de mano",
+        "marcador": true,
+        "left_pct": 5.0,
+        "top_pct": 80.0,
+        "width_pct": 30.0,
+        "height_pct": 4.0,
+        "x_px": 51.2,
+        "y_px": 409.6,
+        "w_px": 307.2,
+        "h_px": 20.48,
+        "centro_x_px": 204.8,
+        "centro_y_px": 419.84,
+        "font_px": 18.43,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#c00"
+       }
+      ],
+      "leyenda": [
+       {
+        "n": 1,
+        "t": "Velocímetro"
+       },
+       {
+        "n": 2,
+        "t": "Tacómetro"
+       },
+       {
+        "n": 3,
+        "t": "Testigo de freno de mano"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "nombre": "rotulos_grandes_capa_siempre",
+   "rotulos": [
+    {
+     "t": "Zona de detención",
+     "x": 0.1,
+     "y": 0.1,
+     "w": 0.5,
+     "h": 0.08,
+     "size": 0.04
+    },
+    {
+     "t": "Paso de cebra",
+     "x": 0.55,
+     "y": 0.6,
+     "w": 0.4,
+     "h": 0.08,
+     "size": 0.035,
+     "anchor": "end"
+    }
+   ],
+   "esperado": {
+    "360": {
+     "alto": 270,
+     "resultado": {
+      "modo": "capa",
+      "min_px": 11,
+      "rotulos": [
+       {
+        "n": 1,
+        "i": 0,
+        "t": "Zona de detención",
+        "marcador": true,
+        "left_pct": 10.0,
+        "top_pct": 10.0,
+        "width_pct": 50.0,
+        "height_pct": 8.0,
+        "x_px": 36.0,
+        "y_px": 27.0,
+        "w_px": 180.0,
+        "h_px": 21.6,
+        "centro_x_px": 126.0,
+        "centro_y_px": 37.8,
+        "font_px": 14.4,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 1,
+        "t": "Paso de cebra",
+        "marcador": true,
+        "left_pct": 55.0,
+        "top_pct": 60.0,
+        "width_pct": 40.0,
+        "height_pct": 8.0,
+        "x_px": 198.0,
+        "y_px": 162.0,
+        "w_px": 144.0,
+        "h_px": 21.6,
+        "centro_x_px": 270.0,
+        "centro_y_px": 172.8,
+        "font_px": 12.6,
+        "anchor": "end",
+        "peso": "normal",
+        "color": "#000000"
+       }
+      ],
+      "leyenda": [
+       {
+        "n": 1,
+        "t": "Zona de detención"
+       },
+       {
+        "n": 2,
+        "t": "Paso de cebra"
+       }
+      ]
+     }
+    },
+    "1024": {
+     "alto": 768,
+     "resultado": {
+      "modo": "capa",
+      "min_px": 11,
+      "rotulos": [
+       {
+        "n": 1,
+        "i": 0,
+        "t": "Zona de detención",
+        "marcador": true,
+        "left_pct": 10.0,
+        "top_pct": 10.0,
+        "width_pct": 50.0,
+        "height_pct": 8.0,
+        "x_px": 102.4,
+        "y_px": 76.8,
+        "w_px": 512.0,
+        "h_px": 61.44,
+        "centro_x_px": 358.4,
+        "centro_y_px": 107.52,
+        "font_px": 40.96,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 1,
+        "t": "Paso de cebra",
+        "marcador": true,
+        "left_pct": 55.0,
+        "top_pct": 60.0,
+        "width_pct": 40.0,
+        "height_pct": 8.0,
+        "x_px": 563.2,
+        "y_px": 460.8,
+        "w_px": 409.6,
+        "h_px": 61.44,
+        "centro_x_px": 768.0,
+        "centro_y_px": 491.52,
+        "font_px": 35.84,
+        "anchor": "end",
+        "peso": "normal",
+        "color": "#000000"
+       }
+      ],
+      "leyenda": [
+       {
+        "n": 1,
+        "t": "Zona de detención"
+       },
+       {
+        "n": 2,
+        "t": "Paso de cebra"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "nombre": "justo_en_el_limite",
+   "rotulos": [
+    {
+     "t": "Berma",
+     "x": 0,
+     "y": 0,
+     "w": 0.2,
+     "h": 0.05,
+     "size": 0.030555555555555555
+    }
+   ],
+   "esperado": {
+    "360": {
+     "alto": 360,
+     "resultado": {
+      "modo": "capa",
+      "min_px": 11,
+      "rotulos": [
+       {
+        "n": 1,
+        "i": 0,
+        "t": "Berma",
+        "marcador": true,
+        "left_pct": 0.0,
+        "top_pct": 0.0,
+        "width_pct": 20.0,
+        "height_pct": 5.0,
+        "x_px": 0.0,
+        "y_px": 0.0,
+        "w_px": 72.0,
+        "h_px": 18.0,
+        "centro_x_px": 36.0,
+        "centro_y_px": 9.0,
+        "font_px": 11.0,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       }
+      ],
+      "leyenda": [
+       {
+        "n": 1,
+        "t": "Berma"
+       }
+      ]
+     }
+    },
+    "1024": {
+     "alto": 1024,
+     "resultado": {
+      "modo": "capa",
+      "min_px": 11,
+      "rotulos": [
+       {
+        "n": 1,
+        "i": 0,
+        "t": "Berma",
+        "marcador": true,
+        "left_pct": 0.0,
+        "top_pct": 0.0,
+        "width_pct": 20.0,
+        "height_pct": 5.0,
+        "x_px": 0.0,
+        "y_px": 0.0,
+        "w_px": 204.8,
+        "h_px": 51.2,
+        "centro_x_px": 102.4,
+        "centro_y_px": 25.6,
+        "font_px": 31.29,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       }
+      ],
+      "leyenda": [
+       {
+        "n": 1,
+        "t": "Berma"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "nombre": "orden_de_lectura_por_filas",
+   "rotulos": [
+    {
+     "t": "C",
+     "x": 0.7,
+     "y": 0.5,
+     "w": 0.1,
+     "h": 0.05,
+     "size": 0.05
+    },
+    {
+     "t": "B",
+     "x": 0.6,
+     "y": 0.105,
+     "w": 0.1,
+     "h": 0.05,
+     "size": 0.05
+    },
+    {
+     "t": "A",
+     "x": 0.1,
+     "y": 0.11,
+     "w": 0.1,
+     "h": 0.05,
+     "size": 0.05
+    },
+    {
+     "t": "D",
+     "x": 0.1,
+     "y": 0.5,
+     "w": 0.1,
+     "h": 0.05,
+     "size": 0.05
+    }
+   ],
+   "esperado": {
+    "360": {
+     "alto": 216,
+     "resultado": {
+      "modo": "capa",
+      "min_px": 11,
+      "rotulos": [
+       {
+        "n": 1,
+        "i": 2,
+        "t": "A",
+        "marcador": true,
+        "left_pct": 10.0,
+        "top_pct": 11.0,
+        "width_pct": 10.0,
+        "height_pct": 5.0,
+        "x_px": 36.0,
+        "y_px": 23.76,
+        "w_px": 36.0,
+        "h_px": 10.8,
+        "centro_x_px": 54.0,
+        "centro_y_px": 29.16,
+        "font_px": 18.0,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 1,
+        "t": "B",
+        "marcador": true,
+        "left_pct": 60.0,
+        "top_pct": 10.5,
+        "width_pct": 10.0,
+        "height_pct": 5.0,
+        "x_px": 216.0,
+        "y_px": 22.68,
+        "w_px": 36.0,
+        "h_px": 10.8,
+        "centro_x_px": 234.0,
+        "centro_y_px": 28.08,
+        "font_px": 18.0,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 3,
+        "i": 3,
+        "t": "D",
+        "marcador": true,
+        "left_pct": 10.0,
+        "top_pct": 50.0,
+        "width_pct": 10.0,
+        "height_pct": 5.0,
+        "x_px": 36.0,
+        "y_px": 108.0,
+        "w_px": 36.0,
+        "h_px": 10.8,
+        "centro_x_px": 54.0,
+        "centro_y_px": 113.4,
+        "font_px": 18.0,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 4,
+        "i": 0,
+        "t": "C",
+        "marcador": true,
+        "left_pct": 70.0,
+        "top_pct": 50.0,
+        "width_pct": 10.0,
+        "height_pct": 5.0,
+        "x_px": 252.0,
+        "y_px": 108.0,
+        "w_px": 36.0,
+        "h_px": 10.8,
+        "centro_x_px": 270.0,
+        "centro_y_px": 113.4,
+        "font_px": 18.0,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       }
+      ],
+      "leyenda": [
+       {
+        "n": 1,
+        "t": "A"
+       },
+       {
+        "n": 2,
+        "t": "B"
+       },
+       {
+        "n": 3,
+        "t": "D"
+       },
+       {
+        "n": 4,
+        "t": "C"
+       }
+      ]
+     }
+    },
+    "1024": {
+     "alto": 614,
+     "resultado": {
+      "modo": "capa",
+      "min_px": 11,
+      "rotulos": [
+       {
+        "n": 1,
+        "i": 2,
+        "t": "A",
+        "marcador": true,
+        "left_pct": 10.0,
+        "top_pct": 11.0,
+        "width_pct": 10.0,
+        "height_pct": 5.0,
+        "x_px": 102.4,
+        "y_px": 67.54,
+        "w_px": 102.4,
+        "h_px": 30.7,
+        "centro_x_px": 153.6,
+        "centro_y_px": 82.89,
+        "font_px": 51.2,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 1,
+        "t": "B",
+        "marcador": true,
+        "left_pct": 60.0,
+        "top_pct": 10.5,
+        "width_pct": 10.0,
+        "height_pct": 5.0,
+        "x_px": 614.4,
+        "y_px": 64.47,
+        "w_px": 102.4,
+        "h_px": 30.7,
+        "centro_x_px": 665.6,
+        "centro_y_px": 79.82,
+        "font_px": 51.2,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 3,
+        "i": 3,
+        "t": "D",
+        "marcador": true,
+        "left_pct": 10.0,
+        "top_pct": 50.0,
+        "width_pct": 10.0,
+        "height_pct": 5.0,
+        "x_px": 102.4,
+        "y_px": 307.0,
+        "w_px": 102.4,
+        "h_px": 30.7,
+        "centro_x_px": 153.6,
+        "centro_y_px": 322.35,
+        "font_px": 51.2,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 4,
+        "i": 0,
+        "t": "C",
+        "marcador": true,
+        "left_pct": 70.0,
+        "top_pct": 50.0,
+        "width_pct": 10.0,
+        "height_pct": 5.0,
+        "x_px": 716.8,
+        "y_px": 307.0,
+        "w_px": 102.4,
+        "h_px": 30.7,
+        "centro_x_px": 768.0,
+        "centro_y_px": 322.35,
+        "font_px": 51.2,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       }
+      ],
+      "leyenda": [
+       {
+        "n": 1,
+        "t": "A"
+       },
+       {
+        "n": 2,
+        "t": "B"
+       },
+       {
+        "n": 3,
+        "t": "D"
+       },
+       {
+        "n": 4,
+        "t": "C"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "nombre": "omite_invalidos",
+   "rotulos": [
+    {
+     "t": "",
+     "x": 0.1,
+     "y": 0.1,
+     "w": 0.1,
+     "h": 0.1,
+     "size": 0.001
+    },
+    {
+     "t": "Válido",
+     "x": 0.3,
+     "y": 0.3,
+     "w": 0.2,
+     "h": 0.1,
+     "size": 0.05
+    },
+    {
+     "t": "Fuera",
+     "x": 1.2,
+     "y": 0.3,
+     "w": 0.2,
+     "h": 0.1,
+     "size": 0.001
+    }
+   ],
+   "esperado": {
+    "360": {
+     "alto": 180,
+     "resultado": {
+      "modo": "capa",
+      "min_px": 11,
+      "rotulos": [
+       {
+        "n": 1,
+        "i": 1,
+        "t": "Válido",
+        "marcador": true,
+        "left_pct": 30.0,
+        "top_pct": 30.0,
+        "width_pct": 20.0,
+        "height_pct": 10.0,
+        "x_px": 108.0,
+        "y_px": 54.0,
+        "w_px": 72.0,
+        "h_px": 18.0,
+        "centro_x_px": 144.0,
+        "centro_y_px": 63.0,
+        "font_px": 18.0,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       }
+      ],
+      "leyenda": [
+       {
+        "n": 1,
+        "t": "Válido"
+       }
+      ]
+     }
+    },
+    "1024": {
+     "alto": 512,
+     "resultado": {
+      "modo": "capa",
+      "min_px": 11,
+      "rotulos": [
+       {
+        "n": 1,
+        "i": 1,
+        "t": "Válido",
+        "marcador": true,
+        "left_pct": 30.0,
+        "top_pct": 30.0,
+        "width_pct": 20.0,
+        "height_pct": 10.0,
+        "x_px": 307.2,
+        "y_px": 153.6,
+        "w_px": 204.8,
+        "h_px": 51.2,
+        "centro_x_px": 409.6,
+        "centro_y_px": 179.2,
+        "font_px": 51.2,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       }
+      ],
+      "leyenda": [
+       {
+        "n": 1,
+        "t": "Válido"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "nombre": "sin_rotulos",
+   "rotulos": [],
+   "esperado": {
+    "360": {
+     "alto": 180,
+     "resultado": {
+      "modo": "capa",
+      "min_px": 11,
+      "rotulos": [],
+      "leyenda": []
+     }
+    },
+    "1024": {
+     "alto": 512,
+     "resultado": {
+      "modo": "capa",
+      "min_px": 11,
+      "rotulos": [],
+      "leyenda": []
+     }
+    }
+   }
+  },
+  {
+   "nombre": "oracion_en_lineas",
+   "rotulos": [
+    {
+     "t": "Tacómetro:",
+     "x": 0.02,
+     "y": 0.02,
+     "w": 0.15,
+     "h": 0.05,
+     "size": 0.015,
+     "peso": "bold",
+     "g": 0
+    },
+    {
+     "t": "Velocidad del motor en",
+     "x": 0.02,
+     "y": 0.07,
+     "w": 0.2,
+     "h": 0.05,
+     "size": 0.015,
+     "g": 0
+    },
+    {
+     "t": "revoluciones por minuto.",
+     "x": 0.02,
+     "y": 0.12,
+     "w": 0.21,
+     "h": 0.05,
+     "size": 0.015,
+     "g": 0
+    },
+    {
+     "t": "Indicador de",
+     "x": 0.4,
+     "y": 0.8,
+     "w": 0.12,
+     "h": 0.05,
+     "size": 0.015,
+     "g": 1
+    },
+    {
+     "t": "Combustible",
+     "x": 0.4,
+     "y": 0.85,
+     "w": 0.12,
+     "h": 0.05,
+     "size": 0.015,
+     "g": 1
+    },
+    {
+     "t": "En estos casos, es ne-",
+     "x": 0.7,
+     "y": 0.6,
+     "w": 0.2,
+     "h": 0.05,
+     "size": 0.015,
+     "g": 2
+    },
+    {
+     "t": "cesario el uso de un",
+     "x": 0.7,
+     "y": 0.65,
+     "w": 0.2,
+     "h": 0.05,
+     "size": 0.015,
+     "g": 2
+    },
+    {
+     "t": "Sistema de Retención",
+     "x": 0.7,
+     "y": 0.7,
+     "w": 0.2,
+     "h": 0.05,
+     "size": 0.015,
+     "g": 2
+    },
+    {
+     "t": "Infantil (SRI).",
+     "x": 0.7,
+     "y": 0.75,
+     "w": 0.15,
+     "h": 0.05,
+     "size": 0.015,
+     "g": 2
+    }
+   ],
+   "esperado": {
+    "360": {
+     "alto": 180,
+     "resultado": {
+      "modo": "leyenda",
+      "min_px": 11,
+      "rotulos": [
+       {
+        "n": 1,
+        "i": 0,
+        "t": "Tacómetro:",
+        "marcador": true,
+        "left_pct": 2.0,
+        "top_pct": 2.0,
+        "width_pct": 15.0,
+        "height_pct": 5.0,
+        "x_px": 7.2,
+        "y_px": 3.6,
+        "w_px": 54.0,
+        "h_px": 9.0,
+        "centro_x_px": 45.0,
+        "centro_y_px": 17.1,
+        "font_px": 5.4,
+        "anchor": "start",
+        "peso": "bold",
+        "color": "#000000"
+       },
+       {
+        "n": 1,
+        "i": 1,
+        "t": "Velocidad del motor en",
+        "marcador": false,
+        "left_pct": 2.0,
+        "top_pct": 7.0,
+        "width_pct": 20.0,
+        "height_pct": 5.0,
+        "x_px": 7.2,
+        "y_px": 12.6,
+        "w_px": 72.0,
+        "h_px": 9.0,
+        "centro_x_px": 45.0,
+        "centro_y_px": 17.1,
+        "font_px": 5.4,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 1,
+        "i": 2,
+        "t": "revoluciones por minuto.",
+        "marcador": false,
+        "left_pct": 2.0,
+        "top_pct": 12.0,
+        "width_pct": 21.0,
+        "height_pct": 5.0,
+        "x_px": 7.2,
+        "y_px": 21.6,
+        "w_px": 75.6,
+        "h_px": 9.0,
+        "centro_x_px": 45.0,
+        "centro_y_px": 17.1,
+        "font_px": 5.4,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 5,
+        "t": "En estos casos, es ne-",
+        "marcador": true,
+        "left_pct": 70.0,
+        "top_pct": 60.0,
+        "width_pct": 20.0,
+        "height_pct": 5.0,
+        "x_px": 252.0,
+        "y_px": 108.0,
+        "w_px": 72.0,
+        "h_px": 9.0,
+        "centro_x_px": 288.0,
+        "centro_y_px": 126.0,
+        "font_px": 5.4,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 6,
+        "t": "cesario el uso de un",
+        "marcador": false,
+        "left_pct": 70.0,
+        "top_pct": 65.0,
+        "width_pct": 20.0,
+        "height_pct": 5.0,
+        "x_px": 252.0,
+        "y_px": 117.0,
+        "w_px": 72.0,
+        "h_px": 9.0,
+        "centro_x_px": 288.0,
+        "centro_y_px": 126.0,
+        "font_px": 5.4,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 7,
+        "t": "Sistema de Retención",
+        "marcador": false,
+        "left_pct": 70.0,
+        "top_pct": 70.0,
+        "width_pct": 20.0,
+        "height_pct": 5.0,
+        "x_px": 252.0,
+        "y_px": 126.0,
+        "w_px": 72.0,
+        "h_px": 9.0,
+        "centro_x_px": 288.0,
+        "centro_y_px": 126.0,
+        "font_px": 5.4,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 8,
+        "t": "Infantil (SRI).",
+        "marcador": false,
+        "left_pct": 70.0,
+        "top_pct": 75.0,
+        "width_pct": 15.0,
+        "height_pct": 5.0,
+        "x_px": 252.0,
+        "y_px": 135.0,
+        "w_px": 54.0,
+        "h_px": 9.0,
+        "centro_x_px": 288.0,
+        "centro_y_px": 126.0,
+        "font_px": 5.4,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 3,
+        "i": 3,
+        "t": "Indicador de",
+        "marcador": true,
+        "left_pct": 40.0,
+        "top_pct": 80.0,
+        "width_pct": 12.0,
+        "height_pct": 5.0,
+        "x_px": 144.0,
+        "y_px": 144.0,
+        "w_px": 43.2,
+        "h_px": 9.0,
+        "centro_x_px": 165.6,
+        "centro_y_px": 153.0,
+        "font_px": 5.4,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 3,
+        "i": 4,
+        "t": "Combustible",
+        "marcador": false,
+        "left_pct": 40.0,
+        "top_pct": 85.0,
+        "width_pct": 12.0,
+        "height_pct": 5.0,
+        "x_px": 144.0,
+        "y_px": 153.0,
+        "w_px": 43.2,
+        "h_px": 9.0,
+        "centro_x_px": 165.6,
+        "centro_y_px": 153.0,
+        "font_px": 5.4,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       }
+      ],
+      "leyenda": [
+       {
+        "n": 1,
+        "t": "Tacómetro: Velocidad del motor en revoluciones por minuto."
+       },
+       {
+        "n": 2,
+        "t": "En estos casos, es necesario el uso de un Sistema de Retención Infantil (SRI)."
+       },
+       {
+        "n": 3,
+        "t": "Indicador de · Combustible"
+       }
+      ]
+     }
+    },
+    "1024": {
+     "alto": 512,
+     "resultado": {
+      "modo": "capa",
+      "min_px": 11,
+      "rotulos": [
+       {
+        "n": 1,
+        "i": 0,
+        "t": "Tacómetro:",
+        "marcador": true,
+        "left_pct": 2.0,
+        "top_pct": 2.0,
+        "width_pct": 15.0,
+        "height_pct": 5.0,
+        "x_px": 20.48,
+        "y_px": 10.24,
+        "w_px": 153.6,
+        "h_px": 25.6,
+        "centro_x_px": 128.0,
+        "centro_y_px": 48.64,
+        "font_px": 15.36,
+        "anchor": "start",
+        "peso": "bold",
+        "color": "#000000"
+       },
+       {
+        "n": 1,
+        "i": 1,
+        "t": "Velocidad del motor en",
+        "marcador": false,
+        "left_pct": 2.0,
+        "top_pct": 7.0,
+        "width_pct": 20.0,
+        "height_pct": 5.0,
+        "x_px": 20.48,
+        "y_px": 35.84,
+        "w_px": 204.8,
+        "h_px": 25.6,
+        "centro_x_px": 128.0,
+        "centro_y_px": 48.64,
+        "font_px": 15.36,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 1,
+        "i": 2,
+        "t": "revoluciones por minuto.",
+        "marcador": false,
+        "left_pct": 2.0,
+        "top_pct": 12.0,
+        "width_pct": 21.0,
+        "height_pct": 5.0,
+        "x_px": 20.48,
+        "y_px": 61.44,
+        "w_px": 215.04,
+        "h_px": 25.6,
+        "centro_x_px": 128.0,
+        "centro_y_px": 48.64,
+        "font_px": 15.36,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 5,
+        "t": "En estos casos, es ne-",
+        "marcador": true,
+        "left_pct": 70.0,
+        "top_pct": 60.0,
+        "width_pct": 20.0,
+        "height_pct": 5.0,
+        "x_px": 716.8,
+        "y_px": 307.2,
+        "w_px": 204.8,
+        "h_px": 25.6,
+        "centro_x_px": 819.2,
+        "centro_y_px": 358.4,
+        "font_px": 15.36,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 6,
+        "t": "cesario el uso de un",
+        "marcador": false,
+        "left_pct": 70.0,
+        "top_pct": 65.0,
+        "width_pct": 20.0,
+        "height_pct": 5.0,
+        "x_px": 716.8,
+        "y_px": 332.8,
+        "w_px": 204.8,
+        "h_px": 25.6,
+        "centro_x_px": 819.2,
+        "centro_y_px": 358.4,
+        "font_px": 15.36,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 7,
+        "t": "Sistema de Retención",
+        "marcador": false,
+        "left_pct": 70.0,
+        "top_pct": 70.0,
+        "width_pct": 20.0,
+        "height_pct": 5.0,
+        "x_px": 716.8,
+        "y_px": 358.4,
+        "w_px": 204.8,
+        "h_px": 25.6,
+        "centro_x_px": 819.2,
+        "centro_y_px": 358.4,
+        "font_px": 15.36,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 8,
+        "t": "Infantil (SRI).",
+        "marcador": false,
+        "left_pct": 70.0,
+        "top_pct": 75.0,
+        "width_pct": 15.0,
+        "height_pct": 5.0,
+        "x_px": 716.8,
+        "y_px": 384.0,
+        "w_px": 153.6,
+        "h_px": 25.6,
+        "centro_x_px": 819.2,
+        "centro_y_px": 358.4,
+        "font_px": 15.36,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 3,
+        "i": 3,
+        "t": "Indicador de",
+        "marcador": true,
+        "left_pct": 40.0,
+        "top_pct": 80.0,
+        "width_pct": 12.0,
+        "height_pct": 5.0,
+        "x_px": 409.6,
+        "y_px": 409.6,
+        "w_px": 122.88,
+        "h_px": 25.6,
+        "centro_x_px": 471.04,
+        "centro_y_px": 435.2,
+        "font_px": 15.36,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 3,
+        "i": 4,
+        "t": "Combustible",
+        "marcador": false,
+        "left_pct": 40.0,
+        "top_pct": 85.0,
+        "width_pct": 12.0,
+        "height_pct": 5.0,
+        "x_px": 409.6,
+        "y_px": 435.2,
+        "w_px": 122.88,
+        "h_px": 25.6,
+        "centro_x_px": 471.04,
+        "centro_y_px": 435.2,
+        "font_px": 15.36,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       }
+      ],
+      "leyenda": [
+       {
+        "n": 1,
+        "t": "Tacómetro: Velocidad del motor en revoluciones por minuto."
+       },
+       {
+        "n": 2,
+        "t": "En estos casos, es necesario el uso de un Sistema de Retención Infantil (SRI)."
+       },
+       {
+        "n": 3,
+        "t": "Indicador de · Combustible"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "nombre": "grupos_de_lineas",
+   "rotulos": [
+    {
+     "t": "Verde",
+     "x": 0.05,
+     "y": 0.7,
+     "w": 0.1,
+     "h": 0.08,
+     "size": 0.02,
+     "anchor": "middle",
+     "g": 0
+    },
+    {
+     "t": "Paso",
+     "x": 0.06,
+     "y": 0.8,
+     "w": 0.08,
+     "h": 0.08,
+     "size": 0.02,
+     "anchor": "middle",
+     "peso": "bold",
+     "g": 0
+    },
+    {
+     "t": "Amarilla",
+     "x": 0.25,
+     "y": 0.7,
+     "w": 0.12,
+     "h": 0.08,
+     "size": 0.02,
+     "anchor": "middle",
+     "g": 1
+    },
+    {
+     "t": "Prevención",
+     "x": 0.24,
+     "y": 0.8,
+     "w": 0.14,
+     "h": 0.08,
+     "size": 0.02,
+     "anchor": "middle",
+     "peso": "bold",
+     "g": 1
+    },
+    {
+     "t": "Sin grupo",
+     "x": 0.6,
+     "y": 0.1,
+     "w": 0.2,
+     "h": 0.08,
+     "size": 0.02
+    }
+   ],
+   "esperado": {
+    "360": {
+     "alto": 108,
+     "resultado": {
+      "modo": "leyenda",
+      "min_px": 11,
+      "rotulos": [
+       {
+        "n": 1,
+        "i": 4,
+        "t": "Sin grupo",
+        "marcador": true,
+        "left_pct": 60.0,
+        "top_pct": 10.0,
+        "width_pct": 20.0,
+        "height_pct": 8.0,
+        "x_px": 216.0,
+        "y_px": 10.8,
+        "w_px": 72.0,
+        "h_px": 8.64,
+        "centro_x_px": 252.0,
+        "centro_y_px": 15.12,
+        "font_px": 7.2,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 0,
+        "t": "Verde",
+        "marcador": true,
+        "left_pct": 5.0,
+        "top_pct": 70.0,
+        "width_pct": 10.0,
+        "height_pct": 8.0,
+        "x_px": 18.0,
+        "y_px": 75.6,
+        "w_px": 36.0,
+        "h_px": 8.64,
+        "centro_x_px": 36.0,
+        "centro_y_px": 85.32,
+        "font_px": 7.2,
+        "anchor": "middle",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 3,
+        "i": 2,
+        "t": "Amarilla",
+        "marcador": true,
+        "left_pct": 25.0,
+        "top_pct": 70.0,
+        "width_pct": 12.0,
+        "height_pct": 8.0,
+        "x_px": 90.0,
+        "y_px": 75.6,
+        "w_px": 43.2,
+        "h_px": 8.64,
+        "centro_x_px": 111.6,
+        "centro_y_px": 85.32,
+        "font_px": 7.2,
+        "anchor": "middle",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 1,
+        "t": "Paso",
+        "marcador": false,
+        "left_pct": 6.0,
+        "top_pct": 80.0,
+        "width_pct": 8.0,
+        "height_pct": 8.0,
+        "x_px": 21.6,
+        "y_px": 86.4,
+        "w_px": 28.8,
+        "h_px": 8.64,
+        "centro_x_px": 36.0,
+        "centro_y_px": 85.32,
+        "font_px": 7.2,
+        "anchor": "middle",
+        "peso": "bold",
+        "color": "#000000"
+       },
+       {
+        "n": 3,
+        "i": 3,
+        "t": "Prevención",
+        "marcador": false,
+        "left_pct": 24.0,
+        "top_pct": 80.0,
+        "width_pct": 14.0,
+        "height_pct": 8.0,
+        "x_px": 86.4,
+        "y_px": 86.4,
+        "w_px": 50.4,
+        "h_px": 8.64,
+        "centro_x_px": 111.6,
+        "centro_y_px": 85.32,
+        "font_px": 7.2,
+        "anchor": "middle",
+        "peso": "bold",
+        "color": "#000000"
+       }
+      ],
+      "leyenda": [
+       {
+        "n": 1,
+        "t": "Sin grupo"
+       },
+       {
+        "n": 2,
+        "t": "Verde · Paso"
+       },
+       {
+        "n": 3,
+        "t": "Amarilla · Prevención"
+       }
+      ]
+     }
+    },
+    "1024": {
+     "alto": 307,
+     "resultado": {
+      "modo": "capa",
+      "min_px": 11,
+      "rotulos": [
+       {
+        "n": 1,
+        "i": 4,
+        "t": "Sin grupo",
+        "marcador": true,
+        "left_pct": 60.0,
+        "top_pct": 10.0,
+        "width_pct": 20.0,
+        "height_pct": 8.0,
+        "x_px": 614.4,
+        "y_px": 30.7,
+        "w_px": 204.8,
+        "h_px": 24.56,
+        "centro_x_px": 716.8,
+        "centro_y_px": 42.98,
+        "font_px": 20.48,
+        "anchor": "start",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 0,
+        "t": "Verde",
+        "marcador": true,
+        "left_pct": 5.0,
+        "top_pct": 70.0,
+        "width_pct": 10.0,
+        "height_pct": 8.0,
+        "x_px": 51.2,
+        "y_px": 214.9,
+        "w_px": 102.4,
+        "h_px": 24.56,
+        "centro_x_px": 102.4,
+        "centro_y_px": 242.53,
+        "font_px": 20.48,
+        "anchor": "middle",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 3,
+        "i": 2,
+        "t": "Amarilla",
+        "marcador": true,
+        "left_pct": 25.0,
+        "top_pct": 70.0,
+        "width_pct": 12.0,
+        "height_pct": 8.0,
+        "x_px": 256.0,
+        "y_px": 214.9,
+        "w_px": 122.88,
+        "h_px": 24.56,
+        "centro_x_px": 317.44,
+        "centro_y_px": 242.53,
+        "font_px": 20.48,
+        "anchor": "middle",
+        "peso": "normal",
+        "color": "#000000"
+       },
+       {
+        "n": 2,
+        "i": 1,
+        "t": "Paso",
+        "marcador": false,
+        "left_pct": 6.0,
+        "top_pct": 80.0,
+        "width_pct": 8.0,
+        "height_pct": 8.0,
+        "x_px": 61.44,
+        "y_px": 245.6,
+        "w_px": 81.92,
+        "h_px": 24.56,
+        "centro_x_px": 102.4,
+        "centro_y_px": 242.53,
+        "font_px": 20.48,
+        "anchor": "middle",
+        "peso": "bold",
+        "color": "#000000"
+       },
+       {
+        "n": 3,
+        "i": 3,
+        "t": "Prevención",
+        "marcador": false,
+        "left_pct": 24.0,
+        "top_pct": 80.0,
+        "width_pct": 14.0,
+        "height_pct": 8.0,
+        "x_px": 245.76,
+        "y_px": 245.6,
+        "w_px": 143.36,
+        "h_px": 24.56,
+        "centro_x_px": 317.44,
+        "centro_y_px": 242.53,
+        "font_px": 20.48,
+        "anchor": "middle",
+        "peso": "bold",
+        "color": "#000000"
+       }
+      ],
+      "leyenda": [
+       {
+        "n": 1,
+        "t": "Sin grupo"
+       },
+       {
+        "n": 2,
+        "t": "Verde · Paso"
+       },
+       {
+        "n": 3,
+        "t": "Amarilla · Prevención"
+       }
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

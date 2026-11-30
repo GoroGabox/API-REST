@@ -58,7 +58,8 @@ def _lesson_defaults(lesson: dict[str, Any], categoria: Categoria) -> dict[str, 
     return defaults
 
 
-_FIGURA_META = ("pie", "alt", "pagina", "ancho", "alto", "origen", "mapeo", "hash")
+_FIGURA_META = ("pie", "alt", "pagina", "ancho", "alto", "origen", "mapeo", "hash", "base_sin_texto", "rotulos")
+_META_ROTULOS = ("base_sin_texto", "rotulos")
 _MEDIOS_LEGACY = (("url_audio", "audio", "narracion", "audio"),
                   ("url_video", "video", "principal", "video"),
                   ("url_pdf", "pdf", "descarga", "pdf"))
@@ -92,6 +93,33 @@ def _recursos_spec(lesson: dict[str, Any]) -> tuple[list[dict[str, Any]], bool, 
     return items, todo, roles
 
 
+def _meta_recurso(leccion: Leccion, r: dict[str, Any], summary: "ImportSummary") -> dict[str, Any]:
+    """``meta`` del recurso a guardar, con la figura con rótulos (``base_sin_texto`` +
+    ``rotulos``, docs/contenido_lecciones.md) tratada aparte:
+
+    - si el JSON los trae y los rótulos validan, se guardan tal cual;
+    - si son inválidos se descartan ambos (``rotulos_invalidos``): mejor la imagen con texto;
+    - si el JSON no los trae y la figura publicada con esa clave es la misma imagen (misma
+      ``url``), se conservan los de la BD (re-importar un JSON previo no borra la capa).
+    """
+    from content_pipeline.processors.figura_rotulos import validar
+
+    meta = dict(r.get("meta") or {})
+    if any(k in meta for k in _META_ROTULOS):
+        base, rotulos = meta.get("base_sin_texto"), meta.get("rotulos")
+        if not isinstance(base, str) or not base or not rotulos or validar(rotulos):
+            for k in _META_ROTULOS:
+                meta.pop(k, None)
+            summary.add("rotulos_invalidos")
+        return meta
+    previo = (LeccionRecurso.objects.filter(leccion=leccion, clave=str(r["clave"])[:64], url=r["url"])
+              .values_list("meta", flat=True).first())
+    if isinstance(previo, dict) and all(previo.get(k) for k in _META_ROTULOS):
+        meta.update({k: previo[k] for k in _META_ROTULOS})
+        summary.add("rotulos_conservados")
+    return meta
+
+
 def _sync_recursos(leccion: Leccion, lesson: dict[str, Any], summary: "ImportSummary") -> None:
     """Upsert de ``LeccionRecurso`` por ``(leccion, clave)`` + espejo ``url_*``.
 
@@ -113,7 +141,7 @@ def _sync_recursos(leccion: Leccion, lesson: dict[str, Any], summary: "ImportSum
                 "url": r["url"],
                 "orden": int(r.get("orden") or 0),
                 "titulo": str(r.get("titulo") or "")[:255],
-                "meta": r.get("meta") or {},
+                "meta": _meta_recurso(leccion, r, summary),
             },
         )
         summary.add("recurso_create" if created else "recurso_update")
