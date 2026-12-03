@@ -1,0 +1,34 @@
+{
+  "_doc": "Decisiones sobre señales (senales_anexo / senales_fichas). alias: nombre de la tarjeta o ficha → nombre de la entrada de libro_pro (mismo significado, otra redacción). nombre: corrección del nombre mostrado (erratas del libro). entrada: por clave de figura, la entrada del libro a usar cuando el nombre se repite (ocurrencia 1, 2…; PROHIBIDO ESTACIONAR con EXCEPTO es la 2.ª). pie: por clave de figura, pie corregido cuando la imagen trae más de lo que el pie nombra (senales_fichas --aplicar; revisión de out/senales/multi). sin_descripcion: tarjetas a las que no se les pone descripción aunque calcen.",
+  "alias": {
+    "TRÁNSITO EN UN SOLO SENTIDO": "TRÁNSITO EN UN SENTIDO",
+    "MATENGA SU DERECHA": "MANTENGA SU DERECHA",
+    "SUPERFICIE SEGREGADA MOTORIZADOS - CICLOS": "SUPERFICIE SEGREGADA MOTORIZADOS – BICICLOS",
+    "SUPERFICIE SEGREGADA MOTORIZADOS-CICLOS": "SUPERFICIE SEGREGADA MOTORIZADOS – BICICLOS",
+    "RESERVADO": "ESTACIONAMIENTO RESERVADO",
+    "RIBERA SIN PROTECCIÓN": "RIBERA",
+    "ZONA DE AVALANCHA": "ZONA DE AVALANCHAS",
+    "CRUCE DE SAN ANDRÉS": "CRUZ DE SAN ANDRÉS",
+    "CRUCE CICLISTA": "CRUCE DE CICLISTAS",
+    "SALIDA LATERAL DERECHA": "INDICACIÓN DE SALIDA LATERAL DERECHA",
+    "AUTOPISTA CON TELEVÍA O SISTEMA COPLEMENTARIO": "AUTOPISTA/AUTOVÍA CON TELEVÍA O SISTEMA COMPLEMENTARIO",
+    "PARADA MIXTA": "PARADA MISTA",
+    "CONTROL CON CÁMARA": "CONTROL FOTOGRÁFICO",
+    "RIBERA SIN PROTECCION": "RIBERA",
+    "CRUCE FERROVIARO A NIVEL SIN BARRERA": "CRUCE FERROVIARIO A NIVEL SIN BARRERAS",
+    "PROXIMIDAD CABLES DE ALTA TENSIÓN": "PROXIMIDAD DE CABLES DE ALTA TENSIÓN",
+    "PROXIMIDAD TÚNEL": "PROXIMIDAD DE TÚNEL",
+    "PROXIMIDAD PASO DE CEBRA": "PROXIMIDAD DE PASO CEBRA"
+  },
+  "nombre": {
+    "MATENGA SU DERECHA": "MANTENGA SU DERECHA",
+    "AUTOPISTA CON TELEVÍA O SISTEMA COPLEMENTARIO": "AUTOPISTA CON TELEVÍA O SISTEMA COMPLEMENTARIO",
+    "TÉLEFONO": "TELÉFONO"
+  },
+  "entrada": {"F-f0dbdf87b0": {"nombre": "PROHIBIDO ESTACIONAR", "ocurrencia": 2}},
+  "pie": {
+    "F-56127abf23": "Mantenga su derecha y Vehículo pesado mantenga su derecha",
+    "F-10fa53793e": "Salida inmediata en vías convencionales: ejemplos con distintas leyendas (Salida, Algarrobo, Pista de emergencia, Retorno)"
+  },
+  "sin_descripcion": []
+}
