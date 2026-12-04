@@ -1,0 +1,55 @@
+<svg viewBox="0 0 640 190" role="img" aria-label="Distancias para estacionar: 10 metros de la esquina, 5 metros del grifo, 20 metros del paradero">
+ <defs>
+  <linearGradient id="pk-auto" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f9a55"/><stop offset=".5" stop-color="#3fb368"/><stop offset="1" stop-color="#1f7a3f"/></linearGradient>
+  <linearGradient id="pk-grifo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9c0c22"/><stop offset=".5" stop-color="#e0233e"/><stop offset="1" stop-color="#9c0c22"/></linearGradient>
+ </defs>
+ <rect x="0" y="0" width="640" height="40" fill="#fff"/>
+ <!-- vereda y solera -->
+ <rect x="60" y="40" width="580" height="26" fill="#d3d0c6"/>
+ <rect x="60" y="62" width="580" height="4" fill="#b9b6ad"/>
+ <path d="M60 40 V66" stroke="#b9b6ad" stroke-width="1"/>
+ <g stroke="#c2bfb4" stroke-width="1"><path d="M110 40 v22 M170 40 v22 M230 40 v22 M290 40 v22 M350 40 v22 M410 40 v22 M470 40 v22 M530 40 v22 M590 40 v22"/></g>
+ <!-- calzadas -->
+ <rect x="0" y="66" width="640" height="70" fill="#5a5f66"/>
+ <rect x="0" y="0" width="60" height="136" fill="#5a5f66"/>
+ <line x1="0" y1="128" x2="640" y2="128" stroke="#fff" stroke-width="1.5" stroke-dasharray="12 10" opacity=".7"/>
+ <!-- zonas prohibidas en la calzada -->
+ <g fill="var(--bad)" opacity=".18"><rect x="60" y="68" width="100" height="56"/><rect x="170" y="68" width="130" height="56"/><rect x="440" y="68" width="120" height="56"/></g>
+ <!-- grifo -->
+ <g transform="translate(239 42)">
+  <rect x="-9" y="-2" width="18" height="4" rx="1" fill="#7d0a1a"/>
+  <path d="M-6 -2 V-17 Q0 -24 6 -17 V-2 Z" fill="url(#pk-grifo)" stroke="#7d0a1a" stroke-width="1"/>
+  <rect x="-10" y="-14" width="4" height="5" rx="1" fill="#c8102e" stroke="#7d0a1a" stroke-width=".8"/>
+  <rect x="6" y="-14" width="4" height="5" rx="1" fill="#c8102e" stroke="#7d0a1a" stroke-width=".8"/>
+  <rect x="-2" y="-25" width="4" height="4" rx="1" fill="#7d0a1a"/>
+ </g>
+ <!-- paradero -->
+ <g transform="translate(563 40)">
+  <rect x="-1.5" y="-36" width="3" height="36" fill="#6f767e"/>
+  <rect x="-13" y="-38" width="26" height="15" rx="2" fill="#1f5fae" stroke="#123c70" stroke-width="1"/>
+  <path d="M-8 -27 h16 v-7 h-16 z M-6 -27 v2 M6 -27 v2" fill="#fff" stroke="#fff" stroke-width="1"/>
+  <rect x="-40" y="-30" width="30" height="2" fill="#9aa1a8"/><rect x="-40" y="-30" width="2" height="30" fill="#9aa1a8"/>
+ </g>
+ <!-- auto bien estacionado -->
+ <g transform="translate(366 96)">
+  <rect x="-50" y="-20" width="100" height="40" rx="10" fill="url(#pk-auto)" stroke="#145a2c" stroke-width="1.2"/>
+  <path d="M-22 -16 H16 Q26 -16 28 -4 V4 Q26 16 16 16 H-22 Q-28 0 -22 -16 Z" fill="#2a7d48"/>
+  <path d="M16 -15 Q27 -14 29 0 Q27 14 16 15 L12 9 V-9 Z" fill="#2b3a48"/>
+  <path d="M-22 -15 L-30 -9 V9 L-22 15 Z" fill="#2b3a48"/>
+  <rect x="44" y="-16" width="5" height="7" rx="1.5" fill="#fff6c8"/><rect x="44" y="9" width="5" height="7" rx="1.5" fill="#fff6c8"/>
+  <rect x="-50" y="-16" width="4" height="7" rx="1.5" fill="#c8102e"/><rect x="-50" y="9" width="4" height="7" rx="1.5" fill="#c8102e"/>
+ </g>
+ <!-- cotas -->
+ <g stroke="var(--bad)" fill="none">
+  <path d="M60 150 H160 M170 150 H232 M246 150 H300 M440 150 H560" stroke-width="2"/>
+  <path d="M60 143 v14 M160 143 v14 M170 143 v14 M232 143 v14 M246 143 v14 M300 143 v14 M440 143 v14 M560 143 v14" stroke-width="1.5"/>
+ </g>
+ <g fill="var(--bad)">
+  <path d="M60 150 l7 -3.5 v7 z M160 150 l-7 -3.5 v7 z M170 150 l7 -3.5 v7 z M232 150 l-7 -3.5 v7 z M246 150 l7 -3.5 v7 z M300 150 l-7 -3.5 v7 z M440 150 l7 -3.5 v7 z M560 150 l-7 -3.5 v7 z"/>
+ </g>
+ <g font-family="Source Sans 3,Arial,sans-serif" font-size="13" fill="currentColor" text-anchor="middle">
+  <text x="110" y="176">10 m esquina</text><text x="201" y="176">5 m</text><text x="273" y="176">5 m</text><text x="500" y="176">20 m paradero</text></g>
+ <g font-family="Source Sans 3,Arial,sans-serif" font-size="13" fill="currentColor">
+  <text x="226" y="14" text-anchor="end">Grifo</text><text x="514" y="14" text-anchor="end">Paradero</text><text x="366" y="24" text-anchor="middle">✔ Permitido</text></g>
+ <path d="M228 10 L236 18" stroke="#5d6168" stroke-width="1"/><path d="M516 10 L548 6" stroke="#5d6168" stroke-width="1"/>
+</svg>

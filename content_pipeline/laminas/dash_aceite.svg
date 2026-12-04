@@ -1,0 +1,11 @@
+<svg viewBox="0 0 160 160" role="img" aria-label="Testigo de presión de aceite">
+ <defs><radialGradient id="db-fondo-aceite" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#3a3f46"/><stop offset="1" stop-color="#16181b"/></radialGradient>
+ <filter id="db-brillo-aceite" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+ <rect x="6" y="6" width="148" height="148" rx="26" fill="url(#db-fondo-aceite)" stroke="#0d0e10" stroke-width="2"/>
+ <rect x="12" y="12" width="136" height="136" rx="21" fill="none" stroke="#4a5058" stroke-width="1"/>
+ <g filter="url(#db-brillo-aceite)" fill="none" stroke="#ff4d3d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M30 92 H96 L122 70 H110 L102 76 L90 66 H60 L52 58 H40 L38 72 L26 66 Z"/>
+  <path d="M60 66 V56 H74"/><path d="M26 66 L18 60"/>
+  <path d="M128 84 q-6 10 0 14 q6 -4 0 -14 Z" fill="#ff4d3d" stroke-width="3"/>
+ </g>
+</svg>

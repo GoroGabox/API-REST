@@ -1,0 +1,37 @@
+<svg viewBox="0 0 640 220" role="img" aria-label="Regla de los tres puntos de apoyo al subir a la máquina">
+ <defs>
+  <linearGradient id="tp-am" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b37f00"/><stop offset=".4" stop-color="#f6c64a"/><stop offset="1" stop-color="#e8a400"/></linearGradient>
+  <linearGradient id="tp-vidrio" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3f0f7"/><stop offset="1" stop-color="#9fc3d6"/></linearGradient>
+  <linearGradient id="tp-ropa" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9731a"/><stop offset=".5" stop-color="#f28c28"/><stop offset="1" stop-color="#c2620f"/></linearGradient>
+ </defs>
+ <line x1="0" y1="196" x2="640" y2="196" stroke="var(--line)" stroke-width="2"/>
+ <!-- cabina de la máquina -->
+ <path d="M226 196 V18 H394 V196" fill="url(#tp-am)" stroke="#8a6200" stroke-width="1.5"/>
+ <path d="M238 28 H382 V110 H238 Z" fill="url(#tp-vidrio)" stroke="#2b323b" stroke-width="2"/>
+ <path d="M246 34 L280 34 L248 70 Z" fill="#fff" opacity=".45"/>
+ <path d="M238 120 H382 V186 H238 Z" fill="none" stroke="#8a6200" stroke-width="1.2"/>
+ <rect x="364" y="144" width="12" height="4" rx="2" fill="#3b4450"/>
+ <!-- pasamanos y peldaños -->
+ <path d="M220 40 V170" stroke="#3b4450" stroke-width="4" stroke-linecap="round"/>
+ <path d="M220 40 H230 M220 170 H230" stroke="#3b4450" stroke-width="3"/>
+ <g fill="#3b4450"><rect x="186" y="106" width="40" height="5" rx="1.5"/><rect x="186" y="138" width="40" height="5" rx="1.5"/><rect x="186" y="170" width="40" height="5" rx="1.5"/></g>
+ <path d="M190 106 v-3 M200 106 v-3 M210 106 v-3 M190 138 v-3 M200 138 v-3 M210 138 v-3" stroke="#6f767e" stroke-width="1.5"/>
+ <!-- persona de frente a la máquina -->
+ <path d="M178 124 L172 190 L176 192" fill="none" stroke="#2b323b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M178 124 L192 126 L200 136" fill="none" stroke="#2b323b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M164 196 h18 v-6 h-16 z M194 134 l12 2 l-1 5 l-12 -2 z" fill="#1d1f22"/>
+ <path d="M170 76 Q182 70 190 78 L192 126 Q180 130 168 126 Z" fill="url(#tp-ropa)" stroke="#a65a10" stroke-width="1.2"/>
+ <path d="M169 96 H191 M168 110 H192" stroke="#e8e6df" stroke-width="2.5"/>
+ <path d="M186 84 Q202 72 216 62" fill="none" stroke="url(#tp-ropa)" stroke-width="7" stroke-linecap="round"/>
+ <path d="M186 96 Q202 92 216 90" fill="none" stroke="url(#tp-ropa)" stroke-width="7" stroke-linecap="round"/>
+ <circle cx="218" cy="61" r="4" fill="#2b323b"/><circle cx="218" cy="90" r="4" fill="#2b323b"/>
+ <circle cx="180" cy="60" r="11" fill="#e8c4a0" stroke="#a87a50" stroke-width="1"/>
+ <path d="M168 58 Q170 44 182 44 Q194 44 194 58 Z" fill="#f6c64a" stroke="#8a6200" stroke-width="1.2"/>
+ <path d="M166 58 H198" stroke="#8a6200" stroke-width="2" stroke-linecap="round"/>
+ <!-- tres apoyos -->
+ <g fill="none" stroke="var(--ok)" stroke-width="2.5"><circle cx="218" cy="61" r="10"/><circle cx="218" cy="90" r="10"/><circle cx="200" cy="138" r="10"/></g>
+ <g font-family="Source Sans 3,Arial,sans-serif" font-size="14" fill="currentColor">
+  <text x="410" y="60">✔ 2 manos + 1 pie</text><text x="410" y="84">✔ o 2 pies + 1 mano</text>
+  <text x="410" y="108">✔ De frente a la máquina</text><text x="410" y="132">✘ Nunca saltar</text>
+  <text x="410" y="156">✘ Nada en las manos</text></g>
+</svg>

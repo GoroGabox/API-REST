@@ -1,0 +1,52 @@
+<svg viewBox="0 0 640 220" role="img" aria-label="Retroexcavadora en posición de excavar: pala frontal apoyada y estabilizadores abajo">
+ <defs>
+  <linearGradient id="bh-am" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c64a"/><stop offset=".6" stop-color="#e8a400"/><stop offset="1" stop-color="#b37f00"/></linearGradient>
+  <linearGradient id="bh-vidrio" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d7ebf5"/><stop offset="1" stop-color="#9fc3d6"/></linearGradient>
+  <linearGradient id="bh-acero" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f767e"/><stop offset="1" stop-color="#3b4450"/></linearGradient>
+  <linearGradient id="bh-tierra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b98a4e"/><stop offset="1" stop-color="#7a5a30"/></linearGradient>
+ </defs>
+ <!-- suelo y zanja -->
+ <path d="M0 180 H520 V212 H600 V180 H640 V220 H0 Z" fill="url(#bh-tierra)" opacity=".35"/>
+ <path d="M0 180 H520 V212 H600 V180 H640" fill="none" stroke="#1d1f22" stroke-width="2"/>
+ <path d="M612 180 q8 -10 18 -2 q6 -8 10 2 Z" fill="#b98a4e" stroke="#7a5a30" stroke-width="1"/>
+ <!-- pala frontal apoyada -->
+ <path d="M226 128 L176 144" stroke="url(#bh-acero)" stroke-width="7" stroke-linecap="round"/>
+ <path d="M232 140 L188 158" stroke="#3b4450" stroke-width="5" stroke-linecap="round"/>
+ <path d="M190 138 L146 150 L142 178 L204 180 L206 160 Z" fill="url(#bh-am)" stroke="#8a6200" stroke-width="1.5"/>
+ <path d="M144 176 L204 178" stroke="#3b4450" stroke-width="3"/>
+ <path d="M150 152 L198 144" stroke="#b37f00" stroke-width="1"/>
+ <!-- chasis -->
+ <path d="M214 110 H384 Q394 110 394 120 V150 H214 Z" fill="url(#bh-am)" stroke="#8a6200" stroke-width="1.5"/>
+ <path d="M214 122 H274" stroke="#b37f00" stroke-width="1"/>
+ <path d="M220 114 h40 v8 h-40 z" fill="#2b323b" opacity=".8"/>
+ <path d="M230 104 V86" stroke="#2b323b" stroke-width="4" stroke-linecap="round"/>
+ <!-- cabina -->
+ <path d="M272 108 V58 Q272 52 278 52 H330 Q336 52 336 58 V108 Z" fill="url(#bh-vidrio)" stroke="#2b323b" stroke-width="1.5" opacity=".9"/>
+ <path d="M270 52 H338" stroke="#2b323b" stroke-width="5" stroke-linecap="round"/>
+ <path d="M272 54 V110 M336 54 V110 M304 54 V108" stroke="#2b323b" stroke-width="3"/>
+ <path d="M286 92 h14 v8 h-14 z" fill="#2b323b"/>
+ <rect x="296" y="48" width="12" height="5" rx="2" fill="#e8a400" stroke="#8a6200"/>
+ <!-- ruedas -->
+ <g transform="translate(250 160)"><circle r="20" fill="#1d1f22"/><circle r="18.5" fill="none" stroke="#3a3f46" stroke-width="3" stroke-dasharray="3 3"/><circle r="11" fill="#e8a400" stroke="#8a6200"/><circle r="4" fill="#3b4450"/></g>
+ <g transform="translate(360 154)"><circle r="26" fill="#1d1f22"/><circle r="24" fill="none" stroke="#3a3f46" stroke-width="4" stroke-dasharray="4 3.5"/><circle r="14" fill="#e8a400" stroke="#8a6200"/><circle r="5" fill="#3b4450"/></g>
+ <path d="M328 128 A34 34 0 0 1 392 128" fill="none" stroke="url(#bh-am)" stroke-width="6"/>
+ <!-- estabilizador -->
+ <path d="M392 134 L414 172" stroke="url(#bh-acero)" stroke-width="9" stroke-linecap="round"/>
+ <path d="M396 128 L408 150" stroke="#9aa1a8" stroke-width="3"/>
+ <path d="M400 174 h30 l-2 6 h-26 z" fill="#3b4450"/>
+ <!-- pluma, brazo y cuchara -->
+ <path d="M392 120 Q430 70 470 60" fill="none" stroke="url(#bh-am)" stroke-width="13" stroke-linecap="round"/>
+ <path d="M392 120 Q430 70 470 60" fill="none" stroke="#8a6200" stroke-width="1" transform="translate(0 6)"/>
+ <path d="M470 60 L556 138" stroke="url(#bh-am)" stroke-width="10" stroke-linecap="round"/>
+ <path d="M408 104 L452 72" stroke="url(#bh-acero)" stroke-width="5" stroke-linecap="round"/><path d="M452 72 L466 68" stroke="#c4c9ce" stroke-width="3"/>
+ <path d="M476 54 L528 104" stroke="url(#bh-acero)" stroke-width="4" stroke-linecap="round"/><path d="M528 104 L540 116" stroke="#c4c9ce" stroke-width="2.5"/>
+ <circle cx="470" cy="60" r="5" fill="#3b4450"/><circle cx="392" cy="120" r="5" fill="#3b4450"/>
+ <path d="M548 130 Q572 136 578 160 L566 170 L546 172 Q542 150 548 130 Z" fill="url(#bh-acero)" stroke="#1d1f22" stroke-width="1.2"/>
+ <path d="M548 172 l3 6 M556 171 l3 6 M564 170 l3 6" stroke="#1d1f22" stroke-width="2.5" stroke-linecap="round"/>
+ <circle cx="556" cy="138" r="4" fill="#1d1f22"/>
+ <!-- llamadas -->
+ <g fill="none" stroke="#5d6168" stroke-width="1"><path d="M170 194 L172 176"/><path d="M420 194 L414 180"/><path d="M490 48 L476 58"/><path d="M590 132 L574 150"/></g>
+ <g font-family="Source Sans 3,Arial,sans-serif" font-size="14" fill="currentColor">
+  <text x="100" y="208">Pala frontal apoyada</text><text x="380" y="208">Estabilizador abajo</text>
+  <text x="480" y="40">Pluma y brazo</text><text x="580" y="128">Cuchara</text></g>
+</svg>

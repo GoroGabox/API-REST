@@ -1,0 +1,44 @@
+<svg viewBox="0 0 640 230" role="img" aria-label="Equipo obligatorio del motociclista: casco certificado, protección ocular, guantes, calzado que cubra el tobillo y ropa que cubra brazos y piernas">
+ <defs>
+  <radialGradient id="ge-casco" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#e4e2dc"/><stop offset="1" stop-color="#aeaaa0"/></radialGradient>
+  <linearGradient id="ge-visera" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b6b7a"/><stop offset="1" stop-color="#1d242c"/></linearGradient>
+  <linearGradient id="ge-chaqueta" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c98d00"/><stop offset=".5" stop-color="#f3bf3a"/><stop offset="1" stop-color="#c98d00"/></linearGradient>
+  <linearGradient id="ge-pant" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2b323b"/><stop offset=".5" stop-color="#46505c"/><stop offset="1" stop-color="#2b323b"/></linearGradient>
+ </defs>
+ <ellipse cx="320" cy="219" rx="48" ry="4" fill="#000" opacity=".08"/>
+ <!-- piernas y botas -->
+ <path d="M300 150 L296 206 L314 206 L320 160 L326 206 L344 206 L340 150 Z" fill="url(#ge-pant)" stroke="#1d1f22" stroke-width="1.2"/>
+ <path d="M298 176 h16 M326 176 h16" stroke="#d9d7cf" stroke-width="2.5"/>
+ <path d="M292 200 h24 v10 q0 6 -6 6 h-22 q-4 0 -2 -6 z" fill="#1f2328" stroke="#000" stroke-width="1"/>
+ <path d="M324 200 h24 l6 10 q2 6 -4 6 h-22 q-4 0 -4 -6 z" fill="#1f2328" stroke="#000" stroke-width="1"/>
+ <!-- brazos -->
+ <path d="M294 92 C282 104 272 122 264 140" fill="none" stroke="#c98d00" stroke-width="15" stroke-linecap="round"/>
+ <path d="M346 92 C358 104 368 122 376 140" fill="none" stroke="#c98d00" stroke-width="15" stroke-linecap="round"/>
+ <path d="M272 120 l10 6 M368 120 l-10 6" stroke="#d9d7cf" stroke-width="2.5"/>
+ <path d="M254 138 q-6 8 -2 16 q6 6 14 2 q6 -6 4 -14 z" fill="#2b323b" stroke="#000" stroke-width="1"/>
+ <path d="M386 138 q6 8 2 16 q-6 6 -14 2 q-6 -6 -4 -14 z" fill="#2b323b" stroke="#000" stroke-width="1"/>
+ <!-- torso -->
+ <path d="M292 84 Q320 78 348 84 L352 152 Q320 158 288 152 Z" fill="url(#ge-chaqueta)" stroke="#8a6200" stroke-width="1.2"/>
+ <path d="M320 84 V154" stroke="#8a6200" stroke-width="1.2"/>
+ <path d="M290 112 h60 M289 132 h62" stroke="#d9d7cf" stroke-width="3"/>
+ <path d="M308 84 L320 96 L332 84" fill="none" stroke="#8a6200" stroke-width="1.2"/>
+ <!-- casco -->
+ <path d="M312 78 h16 v8 h-16 z" fill="#2b323b"/>
+ <circle cx="320" cy="50" r="30" fill="url(#ge-casco)" stroke="#5d6168" stroke-width="1.5"/>
+ <path d="M296 44 Q320 34 344 44 L342 62 Q320 68 298 62 Z" fill="url(#ge-visera)" stroke="#1d1f22" stroke-width="1.2"/>
+ <path d="M302 46 Q312 42 324 42" stroke="#fff" stroke-width="2" opacity=".5" fill="none" stroke-linecap="round"/>
+ <path d="M300 72 Q320 82 340 72" fill="none" stroke="#5d6168" stroke-width="1.5"/>
+ <rect x="347" y="46" width="4" height="12" rx="1" fill="#fff" stroke="#9aa1a8" stroke-width=".8"/>
+ <!-- llamadas -->
+ <g fill="none" stroke="#5d6168" stroke-width="1">
+  <path d="M366 38 L348 46"/><path d="M240 56 L298 52"/><path d="M232 152 L250 148"/>
+  <path d="M396 124 L358 118"/><path d="M396 204 L350 208"/>
+ </g>
+ <g fill="#5d6168"><circle cx="348" cy="46" r="2.5"/><circle cx="298" cy="52" r="2.5"/><circle cx="250" cy="148" r="2.5"/><circle cx="358" cy="118" r="2.5"/><circle cx="350" cy="208" r="2.5"/></g>
+ <g font-family="Source Sans 3,Arial,sans-serif" font-size="13" fill="currentColor">
+  <text x="370" y="34" font-weight="700">Casco certificado y abrochado</text><text x="370" y="50">DOT 218, JIS 8133 o ECE 22.04</text><text x="370" y="66">Reflectantes blancos atrás y a los lados</text>
+  <text x="40" y="44" font-weight="700">Protección ocular</text><text x="40" y="60">Visera o anteojos (no de vidrio)</text>
+  <text x="40" y="140" font-weight="700">Guantes</text><text x="40" y="156">Que cubran la mano y los dedos</text>
+  <text x="400" y="120" font-weight="700">Ropa que cubra brazos y piernas</text><text x="400" y="136">En vías de 80 km/h o más</text>
+  <text x="400" y="200" font-weight="700">Calzado cerrado</text><text x="400" y="216">Que cubra el tobillo</text></g>
+</svg>

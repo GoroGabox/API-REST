@@ -1,0 +1,78 @@
+<svg viewBox="0 0 640 210" role="img" aria-label="Reparto de frenada: 70 por ciento delantero, 30 por ciento trasero">
+ <defs>
+  <linearGradient id="br-tanque" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3bf3a"/><stop offset="1" stop-color="#c98d00"/></linearGradient>
+  <linearGradient id="br-cromo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9ecef"/><stop offset=".5" stop-color="#a7adb4"/><stop offset="1" stop-color="#6f767e"/></linearGradient>
+  <linearGradient id="br-chaqueta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a5562"/><stop offset="1" stop-color="#2b323b"/></linearGradient>
+  <radialGradient id="br-casco" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e4e2dc"/><stop offset="1" stop-color="#b9b6ad"/></radialGradient>
+  <g id="br-rueda">
+   <circle r="33" fill="none" stroke="#1d1f22" stroke-width="8"/>
+   <circle r="27" fill="none" stroke="#3b4450" stroke-width="1.2"/>
+   <circle r="22" fill="none" stroke="#9aa1a8" stroke-width="2.5"/>
+   <path d="M0 -22 V22 M-22 0 H22 M-15.6 -15.6 L15.6 15.6 M-15.6 15.6 L15.6 -15.6" stroke="#9aa1a8" stroke-width="1.2"/>
+   <circle r="4" fill="#3b4450"/>
+  </g>
+ </defs>
+ <line x1="0" y1="172" x2="640" y2="172" stroke="var(--line)" stroke-width="2"/>
+ <g transform="translate(310 172) scale(1.12) translate(-310 -172)">
+  <ellipse cx="310" cy="173" rx="150" ry="3.5" fill="#000" opacity=".08"/>
+  <!-- ruedas, discos y calipers -->
+  <use href="#br-rueda" x="200" y="138"/><use href="#br-rueda" x="420" y="138"/>
+  <circle cx="420" cy="138" r="15" fill="none" stroke="#c4c9ce" stroke-width="5"/>
+  <circle cx="420" cy="138" r="15" fill="none" stroke="#8a9199" stroke-width="5" stroke-dasharray="1.5 3"/>
+  <path d="M431 123 q8 4 9 13 l-6 1 q-1 -6 -7 -10 z" fill="var(--bad)" stroke="#7d1a14" stroke-width="1"/>
+  <circle cx="200" cy="138" r="11" fill="none" stroke="#c4c9ce" stroke-width="4"/>
+  <path d="M188 149 q-6 -4 -6 -11 l5 -1 q1 5 5 8 z" fill="var(--steel)" stroke="#1d1f22" stroke-width="1"/>
+  <!-- basculante y chasis -->
+  <path d="M200 138 L268 122" stroke="#2b323b" stroke-width="7" stroke-linecap="round"/>
+  <path d="M214 112 L256 124" stroke="#5d6168" stroke-width="3" stroke-linecap="round"/>
+  <path d="M268 122 L262 96 L368 74" fill="none" stroke="#2b323b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M330 136 L372 90" stroke="#2b323b" stroke-width="5" stroke-linecap="round"/>
+  <!-- pipa de dirección y horquilla -->
+  <path d="M364 62 L376 96" stroke="#1d1f22" stroke-width="9" stroke-linecap="round"/>
+  <path d="M371 80 L420 138" stroke="#a7adb4" stroke-width="7" stroke-linecap="round"/>
+  <path d="M376 86 L414 130" stroke="#6f767e" stroke-width="1.2"/>
+  <path d="M364 76 h14" stroke="#3b4450" stroke-width="4" stroke-linecap="round"/>
+  <!-- guardabarro delantero -->
+  <path d="M396 112 A30 30 0 0 1 446 118" fill="none" stroke="#c98d00" stroke-width="4" stroke-linecap="round"/>
+  <!-- motor -->
+  <path d="M268 100 h60 l8 10 v22 l-10 8 h-54 l-10 -10 z" fill="#4a5058" stroke="#1d1f22" stroke-width="1.5"/>
+  <path d="M278 106 h46 M276 112 h54 M276 118 h56 M278 124 h50" stroke="#2b2f35" stroke-width="1.5"/>
+  <circle cx="300" cy="134" r="6" fill="#6f767e" stroke="#1d1f22" stroke-width="1.2"/>
+  <!-- escape -->
+  <path d="M330 138 C304 152 252 152 226 142 l-5 6 C248 162 314 160 342 144 z" fill="url(#br-cromo)" stroke="#5d6168" stroke-width="1.2"/>
+  <!-- estanque, asiento, colín -->
+  <path d="M266 98 C274 76 324 68 358 72 C370 74 378 84 374 94 L326 102 Z" fill="url(#br-tanque)" stroke="#8a6200" stroke-width="1.5"/>
+  <path d="M292 82 C308 78 334 77 352 80" stroke="#fff" stroke-width="2" opacity=".6" fill="none" stroke-linecap="round"/>
+  <path d="M212 100 C226 88 248 88 268 92 L266 102 L216 106 Z" fill="#1f2328" stroke="#000" stroke-width="1"/>
+  <path d="M192 102 L214 94 L218 106 L196 110 Z" fill="url(#br-tanque)" stroke="#8a6200" stroke-width="1.2"/>
+  <rect x="184" y="100" width="10" height="7" rx="2" fill="#d93025" stroke="#7d1a14" stroke-width="1"/>
+  <!-- faro y manubrio -->
+  <path d="M376 72 q12 -2 14 8 q-2 10 -14 8 z" fill="#2b323b"/>
+  <ellipse cx="389" cy="80" rx="4.5" ry="7.5" fill="#fff6c8" stroke="#8a6200" stroke-width="1.2"/>
+  <path d="M366 62 L358 52 L346 50" fill="none" stroke="#1d1f22" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- conductor (cuerpo erguido, levemente atrás) -->
+  <path d="M256 96 C274 104 292 108 300 112" fill="none" stroke="#2b323b" stroke-width="14" stroke-linecap="round"/>
+  <path d="M300 112 L294 146" stroke="#2b323b" stroke-width="11" stroke-linecap="round"/>
+  <path d="M288 150 h18 l2 -5 h-16 z" fill="#1d1f22"/>
+  <path d="M244 100 C240 82 246 64 260 56 L280 60 C286 72 282 88 272 100 Z" fill="url(#br-chaqueta)" stroke="#1d1f22" stroke-width="1.2"/>
+  <path d="M252 72 C256 82 264 86 270 88" stroke="#5d6168" stroke-width="1" fill="none"/>
+  <path d="M272 64 C286 74 300 84 314 82 C326 76 338 62 346 52" fill="none" stroke="#2b323b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M342 47 l8 -1 l1 8 l-8 1 z" fill="#1d1f22"/>
+  <path d="M262 54 v-4" stroke="#2b323b" stroke-width="6"/>
+  <circle cx="264" cy="38" r="15" fill="url(#br-casco)" stroke="#5d6168" stroke-width="1.5"/>
+  <path d="M266 32 a15 15 0 0 1 13 8 l-12 2 z" fill="#2b323b"/>
+  <path d="M251 44 q4 6 12 6" stroke="#5d6168" stroke-width="1.2" fill="none"/>
+  <!-- indicadores de reparto (de los títulos a cada freno) -->
+  <path d="M479 67 L440 121" stroke="var(--bad)" stroke-width="1.8" fill="none"/>
+  <path d="M132 67 L185 142" stroke="var(--steel)" stroke-width="1.8" fill="none"/>
+  <circle cx="440" cy="121" r="3.2" fill="var(--bad)"/><circle cx="185" cy="142" r="3.2" fill="var(--steel)"/>
+  <path d="M292 22 L272 30" stroke="#5d6168" stroke-width="1" fill="none"/>
+ </g>
+ <rect x="410" y="50" width="180" height="4" rx="2" fill="var(--bad)"/>
+ <rect x="40" y="50" width="140" height="4" rx="2" fill="var(--steel)"/>
+ <text x="500" y="41" text-anchor="middle" font-family="Source Sans 3,Arial,sans-serif" font-weight="700" font-size="20" fill="#b3261e">70% DELANTERO</text>
+ <text x="110" y="41" text-anchor="middle" font-family="Source Sans 3,Arial,sans-serif" font-weight="700" font-size="20" fill="#3b4450">30% TRASERO</text>
+ <g font-family="Source Sans 3,Arial,sans-serif" font-size="13" fill="currentColor" text-anchor="middle">
+  <text x="200" y="200">Pie derecho (pedal)</text><text x="430" y="200">Mano derecha (manilla)</text>
+  <text x="300" y="14" text-anchor="start">Cuerpo levemente atrás</text></g>
+</svg>

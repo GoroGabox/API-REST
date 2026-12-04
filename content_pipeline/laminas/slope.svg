@@ -1,0 +1,50 @@
+<svg viewBox="0 0 640 230" role="img" aria-label="En pendientes se sube y baja en línea recta; circular de través provoca volcamiento">
+ <defs>
+  <linearGradient id="tr-am" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c64a"/><stop offset=".6" stop-color="#e8a400"/><stop offset="1" stop-color="#b37f00"/></linearGradient>
+  <linearGradient id="tr-vidrio" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d7ebf5"/><stop offset="1" stop-color="#9fc3d6"/></linearGradient>
+  <g id="tr-rueda-g">
+   <circle r="30" fill="#1d1f22"/><circle r="28" fill="none" stroke="#3a3f46" stroke-width="4" stroke-dasharray="4 3.5"/>
+   <circle r="17" fill="#e8a400" stroke="#8a6200" stroke-width="1.2"/><circle r="6" fill="#3b4450"/>
+   <path d="M0 -15 V-8 M0 8 V15 M-15 0 H-8 M8 0 H15" stroke="#8a6200" stroke-width="1.5"/>
+  </g>
+  <g id="tr-rueda-c">
+   <circle r="18" fill="#1d1f22"/><circle r="16.5" fill="none" stroke="#3a3f46" stroke-width="3" stroke-dasharray="3 3"/>
+   <circle r="10" fill="#e8a400" stroke="#8a6200" stroke-width="1"/><circle r="3.5" fill="#3b4450"/>
+  </g>
+  <g id="tr-tractor">
+   <rect x="-14" y="-52" width="118" height="20" rx="3" fill="#3b4450"/>
+   <path d="M30 -60 H96 Q106 -60 106 -50 V-34 H30 Z" fill="url(#tr-am)" stroke="#8a6200" stroke-width="1.2"/>
+   <path d="M98 -56 V-38 M102 -56 V-38" stroke="#5d6168" stroke-width="1.5"/>
+   <path d="M40 -52 H90 M40 -46 H90" stroke="#b37f00" stroke-width="1"/>
+   <path d="M64 -60 V-90" stroke="#2b323b" stroke-width="4" stroke-linecap="round"/><path d="M62 -90 h6" stroke="#2b323b" stroke-width="3"/>
+   <path d="M-34 -30 A34 34 0 0 1 34 -30" fill="none" stroke="url(#tr-am)" stroke-width="7"/>
+   <path d="M-10 -112 H34 L36 -56 H-12 Z" fill="url(#tr-vidrio)" stroke="#2b323b" stroke-width="1.2" opacity=".85"/>
+   <path d="M-12 -114 H38" stroke="#2b323b" stroke-width="5" stroke-linecap="round"/>
+   <path d="M-10 -112 V-56 M34 -112 V-56" stroke="#2b323b" stroke-width="4"/>
+   <path d="M2 -72 h14 v8 h-14 z" fill="#2b323b"/><path d="M26 -78 l8 -6" stroke="#2b323b" stroke-width="2.5" stroke-linecap="round"/>
+   <use href="#tr-rueda-g" y="-30"/><use href="#tr-rueda-c" x="84" y="-18"/>
+  </g>
+  <g id="tr-trasera">
+   <rect x="-46" y="-20" width="20" height="58" rx="7" fill="#1d1f22"/><rect x="26" y="-20" width="20" height="58" rx="7" fill="#1d1f22"/>
+   <path d="M-44 -14 h16 M-44 -4 h16 M-44 6 h16 M-44 16 h16 M-44 26 h16 M28 -14 h16 M28 -4 h16 M28 6 h16 M28 16 h16 M28 26 h16" stroke="#3a3f46" stroke-width="2"/>
+   <rect x="-26" y="-10" width="52" height="30" rx="4" fill="url(#tr-am)" stroke="#8a6200" stroke-width="1.2"/>
+   <path d="M-50 -24 Q-36 -36 -22 -24 M22 -24 Q36 -36 50 -24" fill="none" stroke="url(#tr-am)" stroke-width="5"/>
+   <rect x="-22" y="-64" width="44" height="54" fill="url(#tr-vidrio)" stroke="#2b323b" stroke-width="1.2" opacity=".85"/>
+   <path d="M-24 -66 H24" stroke="#2b323b" stroke-width="5" stroke-linecap="round"/><path d="M-22 -64 V-10 M22 -64 V-10" stroke="#2b323b" stroke-width="4"/>
+   <rect x="-6" y="-34" width="12" height="10" rx="2" fill="#2b323b"/>
+   <rect x="-22" y="4" width="8" height="5" rx="1" fill="#c8102e"/><rect x="14" y="4" width="8" height="5" rx="1" fill="#c8102e"/>
+   <path d="M-8 20 v10 h16 v-10" fill="none" stroke="#3b4450" stroke-width="3"/>
+  </g>
+ </defs>
+ <polygon points="10,200 300,200 300,60" fill="#cfd8b8" stroke="#9aa77a" stroke-width="1.5"/>
+ <path d="M10 200 L300 60" stroke="#7d8a5c" stroke-width="2"/>
+ <g transform="translate(118 148) rotate(-25.8) scale(.62)"><use href="#tr-tractor"/></g>
+ <path d="M150 150 L232 110" stroke="var(--ok)" stroke-width="2.5" stroke-dasharray="6 4"/><polygon points="244,104 228,104 236,116" fill="var(--ok)"/>
+ <polygon points="340,200 630,200 630,120 340,180" fill="#cfd8b8" stroke="#9aa77a" stroke-width="1.5"/>
+ <path d="M340 180 L630 120" stroke="#7d8a5c" stroke-width="2"/>
+ <g transform="translate(486 150) rotate(-11.7) translate(0 -40)"><use href="#tr-trasera"/></g>
+ <path d="M452 60 a40 40 0 0 0 -40 52" fill="none" stroke="var(--bad)" stroke-width="3"/><polygon points="404,108 420,108 412,122" fill="var(--bad)"/>
+ <g font-family="Source Sans 3,Arial,sans-serif" font-size="15" text-anchor="middle" fill="currentColor">
+  <text x="155" y="222">✔ Recto, pendiente arriba o abajo</text>
+  <text x="485" y="222">✘ De través: riesgo de volcar</text></g>
+</svg>

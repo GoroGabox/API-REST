@@ -1,0 +1,45 @@
+<svg viewBox="0 0 640 170" role="img" aria-label="Semáforo: verde paso, amarillo prevención, rojo detención, rojo intermitente ceda el paso, amarillo intermitente peligro">
+ <defs>
+  <linearGradient id="li-caja" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3f46"/><stop offset=".5" stop-color="#2a2d31"/><stop offset="1" stop-color="#1b1d20"/></linearGradient>
+  <radialGradient id="li-off" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#4b5058"/><stop offset="1" stop-color="#26292d"/></radialGradient>
+  <radialGradient id="li-verde" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#b9f5c8"/><stop offset=".45" stop-color="#3cc169"/><stop offset="1" stop-color="#1c7a3c"/></radialGradient>
+  <radialGradient id="li-amar" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff3b8"/><stop offset=".45" stop-color="#f8c21c"/><stop offset="1" stop-color="#b98300"/></radialGradient>
+  <radialGradient id="li-rojo" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffc4bd"/><stop offset=".45" stop-color="#e5372b"/><stop offset="1" stop-color="#94180f"/></radialGradient>
+  <radialGradient id="li-halo-v"><stop offset=".55" stop-color="#3cc169" stop-opacity=".35"/><stop offset="1" stop-color="#3cc169" stop-opacity="0"/></radialGradient>
+  <radialGradient id="li-halo-a"><stop offset=".55" stop-color="#f8c21c" stop-opacity=".4"/><stop offset="1" stop-color="#f8c21c" stop-opacity="0"/></radialGradient>
+  <radialGradient id="li-halo-r"><stop offset=".55" stop-color="#e5372b" stop-opacity=".35"/><stop offset="1" stop-color="#e5372b" stop-opacity="0"/></radialGradient>
+  <g id="li-cuerpo">
+   <rect x="-17" y="-46" width="34" height="98" rx="7" fill="url(#li-caja)" stroke="#111" stroke-width="1"/>
+   <path d="M-13 -40 q13 -8 26 0 M-13 -10 q13 -8 26 0 M-13 20 q13 -8 26 0" fill="none" stroke="#111" stroke-width="3"/>
+   <rect x="-3" y="52" width="6" height="12" fill="#5d6168"/>
+  </g>
+ </defs>
+ <!-- verde -->
+ <g transform="translate(48 50)"><use href="#li-cuerpo"/>
+  <circle cy="-30" r="10" fill="url(#li-off)"/><circle cy="0" r="10" fill="url(#li-off)"/>
+  <circle cy="30" r="20" fill="url(#li-halo-v)"/><circle cy="30" r="10" fill="url(#li-verde)"/></g>
+ <!-- amarillo -->
+ <g transform="translate(172 50)"><use href="#li-cuerpo"/>
+  <circle cy="-30" r="10" fill="url(#li-off)"/><circle cy="30" r="10" fill="url(#li-off)"/>
+  <circle cy="0" r="20" fill="url(#li-halo-a)"/><circle cy="0" r="10" fill="url(#li-amar)"/></g>
+ <!-- rojo -->
+ <g transform="translate(296 50)"><use href="#li-cuerpo"/>
+  <circle cy="0" r="10" fill="url(#li-off)"/><circle cy="30" r="10" fill="url(#li-off)"/>
+  <circle cy="-30" r="20" fill="url(#li-halo-r)"/><circle cy="-30" r="10" fill="url(#li-rojo)"/></g>
+ <!-- rojo intermitente -->
+ <g transform="translate(420 50)"><use href="#li-cuerpo"/>
+  <circle cy="0" r="10" fill="url(#li-off)"/><circle cy="30" r="10" fill="url(#li-off)"/>
+  <circle cy="-30" r="20" fill="url(#li-halo-r)"/><circle cy="-30" r="10" fill="url(#li-rojo)"/>
+  <path d="M-24 -30 h-9 M24 -30 h9 M-20 -44 l-7 -6 M20 -44 l7 -6 M-20 -16 l-7 6 M20 -16 l7 6" stroke="#e5372b" stroke-width="2" stroke-linecap="round"/></g>
+ <!-- amarillo intermitente -->
+ <g transform="translate(544 50)"><use href="#li-cuerpo"/>
+  <circle cy="-30" r="10" fill="url(#li-off)"/><circle cy="30" r="10" fill="url(#li-off)"/>
+  <circle cy="0" r="20" fill="url(#li-halo-a)"/><circle cy="0" r="10" fill="url(#li-amar)"/>
+  <path d="M-24 0 h-9 M24 0 h9 M-20 -14 l-7 -6 M20 -14 l7 -6 M-20 14 l-7 6 M20 14 l7 6" stroke="#e0a800" stroke-width="2" stroke-linecap="round"/></g>
+ <g font-family="Source Sans 3,Arial,sans-serif" font-size="13" fill="currentColor" text-anchor="middle">
+  <text x="48" y="136">Verde</text><text x="172" y="136">Amarilla</text><text x="296" y="136">Roja</text>
+  <text x="420" y="136">Roja intermitente</text><text x="544" y="136">Amarilla intermitente</text></g>
+ <g font-family="Source Sans 3,Arial,sans-serif" font-size="14" font-weight="700" fill="currentColor" text-anchor="middle">
+  <text x="48" y="156">Paso</text><text x="172" y="156">Prevención</text><text x="296" y="156">Detención</text>
+  <text x="420" y="156">Ceda el paso</text><text x="544" y="156">Peligro</text></g>
+</svg>

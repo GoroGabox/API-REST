@@ -1,0 +1,43 @@
+<svg viewBox="0 0 640 200" role="img" aria-label="Circuito hidráulico: estanque, bomba, válvula de control y cilindro">
+ <defs>
+  <linearGradient id="hy-aceite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3c25a"/><stop offset="1" stop-color="#b8922a"/></linearGradient>
+  <linearGradient id="hy-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a939c"/><stop offset=".5" stop-color="#c4c9ce"/><stop offset="1" stop-color="#5d6168"/></linearGradient>
+  <linearGradient id="hy-am" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c64a"/><stop offset="1" stop-color="#c98d00"/></linearGradient>
+  <marker id="hy-f" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1 L9 5 L0 9 Z" fill="#9a7a1a"/></marker>
+ </defs>
+ <!-- tuberías (presión) -->
+ <g fill="none" stroke="#c9a227" stroke-width="5" stroke-linejoin="round">
+  <path d="M130 140 H180"/><path d="M240 140 H300"/>
+  <path d="M390 130 H440 V90 H470"/><path d="M390 150 H455 V70 H470"/>
+ </g>
+ <g fill="none" stroke="#9a7a1a" stroke-width="1.5" marker-end="url(#hy-f)"><path d="M146 134 H166"/><path d="M256 134 H282"/><path d="M404 124 H426"/></g>
+ <!-- retorno -->
+ <path d="M345 165 V186 H75 V170" fill="none" stroke="#c9a227" stroke-width="3.5" stroke-dasharray="7 5"/>
+ <path d="M220 186 h-14" stroke="#9a7a1a" stroke-width="1.5" marker-end="url(#hy-f)"/>
+ <!-- estanque -->
+ <rect x="20" y="110" width="110" height="60" rx="4" fill="#f4f5f6" stroke="#3b4450" stroke-width="2"/>
+ <path d="M22 132 Q40 128 58 132 T94 132 T128 132 V168 H22 Z" fill="url(#hy-aceite)" opacity=".85"/>
+ <path d="M60 110 v-8 h18 v8" fill="#3b4450"/>
+ <path d="M30 120 h20" stroke="#9aa1a8" stroke-width="1.5"/>
+ <!-- bomba -->
+ <circle cx="210" cy="140" r="30" fill="url(#hy-am)" stroke="#8a6200" stroke-width="1.5"/>
+ <circle cx="210" cy="140" r="20" fill="#fbf3dc" stroke="#8a6200" stroke-width="1.2"/>
+ <path d="M210 124 L222 146 H198 Z" fill="#3b4450"/>
+ <path d="M190 170 h40 v6 h-40 z" fill="#3b4450"/>
+ <!-- válvula de control -->
+ <rect x="300" y="115" width="90" height="50" rx="3" fill="url(#hy-metal)" stroke="#3b4450" stroke-width="1.5"/>
+ <path d="M330 115 V165 M360 115 V165" stroke="#3b4450" stroke-width="1.2"/>
+ <path d="M308 126 l14 0 M322 126 l-5 -4 M322 126 l-5 4 M338 154 l14 -20 M368 134 l14 20" stroke="#1d1f22" stroke-width="1.5" fill="none"/>
+ <path d="M330 115 L322 82 M360 115 L368 82" stroke="#3b4450" stroke-width="4" stroke-linecap="round"/>
+ <circle cx="321" cy="78" r="6" fill="#1d1f22"/><circle cx="369" cy="78" r="6" fill="#1d1f22"/>
+ <!-- cilindro -->
+ <rect x="470" y="60" width="150" height="40" rx="5" fill="url(#hy-metal)" stroke="#3b4450" stroke-width="2"/>
+ <rect x="474" y="64" width="38" height="32" fill="url(#hy-aceite)" opacity=".85"/>
+ <rect x="512" y="62" width="10" height="36" fill="#3b4450"/>
+ <rect x="522" y="76" width="114" height="8" fill="url(#hy-metal)" stroke="#5d6168" stroke-width="1"/>
+ <circle cx="636" cy="80" r="4" fill="#3b4450"/>
+ <path d="M560 112 h40" stroke="#5d6168" stroke-width="1.5" marker-end="url(#hy-f)"/>
+ <g font-family="Source Sans 3,Arial,sans-serif" font-size="13" fill="currentColor" text-anchor="middle">
+  <text x="75" y="100">Estanque</text><text x="210" y="100">Bomba</text><text x="345" y="64">Válvula (palancas)</text><text x="545" y="50">Cilindro</text>
+  <text x="200" y="200">retorno al estanque</text></g>
+</svg>

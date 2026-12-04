@@ -1,0 +1,44 @@
+<svg viewBox="0 0 640 220" role="img" aria-label="Enganche correcto en la barra de tiro y enganche alto que hace volcar el tractor hacia atrás">
+ <defs>
+  <linearGradient id="hi-am" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c64a"/><stop offset=".6" stop-color="#e8a400"/><stop offset="1" stop-color="#b37f00"/></linearGradient>
+  <linearGradient id="hi-vidrio" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d7ebf5"/><stop offset="1" stop-color="#9fc3d6"/></linearGradient>
+  <g id="hi-rueda-g">
+   <circle r="30" fill="#1d1f22"/><circle r="28" fill="none" stroke="#3a3f46" stroke-width="4" stroke-dasharray="4 3.5"/>
+   <circle r="17" fill="#e8a400" stroke="#8a6200" stroke-width="1.2"/><circle r="6" fill="#3b4450"/>
+   <path d="M0 -15 V-8 M0 8 V15 M-15 0 H-8 M8 0 H15" stroke="#8a6200" stroke-width="1.5"/>
+  </g>
+  <g id="hi-rueda-c">
+   <circle r="18" fill="#1d1f22"/><circle r="16.5" fill="none" stroke="#3a3f46" stroke-width="3" stroke-dasharray="3 3"/>
+   <circle r="10" fill="#e8a400" stroke="#8a6200" stroke-width="1"/><circle r="3.5" fill="#3b4450"/>
+  </g>
+  <g id="hi-tractor">
+   <rect x="-14" y="-52" width="118" height="20" rx="3" fill="#3b4450"/>
+   <path d="M30 -60 H96 Q106 -60 106 -50 V-34 H30 Z" fill="url(#hi-am)" stroke="#8a6200" stroke-width="1.2"/>
+   <path d="M98 -56 V-38 M102 -56 V-38" stroke="#5d6168" stroke-width="1.5"/>
+   <path d="M40 -52 H90 M40 -46 H90" stroke="#b37f00" stroke-width="1"/>
+   <path d="M64 -60 V-90" stroke="#2b323b" stroke-width="4" stroke-linecap="round"/><path d="M62 -90 h6" stroke="#2b323b" stroke-width="3"/>
+   <path d="M-34 -30 A34 34 0 0 1 34 -30" fill="none" stroke="url(#hi-am)" stroke-width="7"/>
+   <path d="M-10 -112 H34 L36 -56 H-12 Z" fill="url(#hi-vidrio)" stroke="#2b323b" stroke-width="1.2" opacity=".85"/>
+   <path d="M-12 -114 H38" stroke="#2b323b" stroke-width="5" stroke-linecap="round"/>
+   <path d="M-10 -112 V-56 M34 -112 V-56" stroke="#2b323b" stroke-width="4"/>
+   <path d="M2 -72 h14 v8 h-14 z" fill="#2b323b"/><path d="M26 -78 l8 -6" stroke="#2b323b" stroke-width="2.5" stroke-linecap="round"/>
+   <use href="#hi-rueda-g" y="-30"/><use href="#hi-rueda-c" x="84" y="-18"/>
+  </g>
+ </defs>
+ <line x1="0" y1="180" x2="640" y2="180" stroke="#1d1f22" stroke-width="2"/>
+ <path d="M0 181 H640 V186 H0 Z" fill="#d9d7cf"/>
+ <!-- correcto -->
+ <ellipse cx="128" cy="181" rx="70" ry="3" fill="#000" opacity=".1"/>
+ <use href="#hi-tractor" transform="translate(100 180)"/>
+ <path d="M86 156 H58" stroke="#3b4450" stroke-width="5" stroke-linecap="round"/><circle cx="56" cy="156" r="4" fill="none" stroke="#3b4450" stroke-width="2"/>
+ <path d="M52 156 H4" stroke="var(--ok)" stroke-width="3" stroke-dasharray="7 3"/>
+ <!-- incorrecto -->
+ <g transform="rotate(-22 420 180)">
+  <use href="#hi-tractor" transform="translate(420 180)"/>
+  <path d="M414 64 L330 150" stroke="var(--bad)" stroke-width="3" stroke-dasharray="7 3"/>
+ </g>
+ <g transform="translate(314 168)"><ellipse cx="0" cy="0" rx="22" ry="11" fill="#8a5a2b" stroke="#5a3a1a" stroke-width="1.2"/><ellipse cx="20" cy="0" rx="5" ry="11" fill="#c89a64" stroke="#5a3a1a" stroke-width="1"/><path d="M-14 -4 h20 M-12 4 h18" stroke="#6b4421" stroke-width="1"/></g>
+ <path d="M500 62 a50 50 0 0 0 -70 -10" fill="none" stroke="var(--bad)" stroke-width="3"/><polygon points="432,40 422,54 440,56" fill="var(--bad)"/>
+ <g font-family="Source Sans 3,Arial,sans-serif" font-size="15" text-anchor="middle" fill="currentColor">
+  <text x="110" y="208">✔ Barra de tiro (punto bajo)</text><text x="440" y="208">✘ Enganche alto: vuelco hacia atrás</text></g>
+</svg>

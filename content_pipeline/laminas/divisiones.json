@@ -1,0 +1,24 @@
+{
+ "_doc": "Láminas que se reemplazan por varias figuras, una por elemento, con su nombre en el texto (como las señales). La clave es meta.lamina; cada parte es un SVG de esta carpeta.",
+ "dash": {
+  "partes": [
+   {
+    "svg": "dash_aceite",
+    "nombre": "Presión de aceite"
+   },
+   {
+    "svg": "dash_temperatura",
+    "nombre": "Temperatura del motor"
+   },
+   {
+    "svg": "dash_bateria",
+    "nombre": "Carga de batería"
+   },
+   {
+    "svg": "dash_freno",
+    "nombre": "Freno de estacionamiento"
+   }
+  ],
+  "texto": "Si se enciende una luz de advertencia roja con el motor funcionando, detén la máquina."
+ }
+}

@@ -1,0 +1,63 @@
+<svg viewBox="0 0 640 200" role="img" aria-label="Señales manuales: parar, parada de emergencia, subir y bajar">
+ <defs>
+  <linearGradient id="ha-chaleco" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9731a"/><stop offset=".5" stop-color="#f28c28"/><stop offset="1" stop-color="#c2620f"/></linearGradient>
+  <linearGradient id="ha-manga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6572"/><stop offset="1" stop-color="#3b4450"/></linearGradient>
+  <linearGradient id="ha-pant" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2b323b"/><stop offset="1" stop-color="#46505c"/></linearGradient>
+ </defs>
+ <line x1="0" y1="158" x2="640" y2="158" stroke="var(--line)" stroke-width="2"/>
+ <g transform="translate(80 0)">
+  <ellipse cx="0" cy="156" rx="22" ry="3" fill="#000" opacity=".1"/>
+  <path d="M-9 108 L-11 150 M9 108 L11 150" stroke="url(#ha-pant)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M-18 150 h12 v5 h-14 z M6 150 h12 l2 5 h-14 z" fill="#1d1f22"/>
+  <path d="M-14 62 Q-20 84 -20 104" fill="none" stroke="#46505c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-20" cy="106" r="3.6" fill="#e8c4a0" stroke="#a87a50" stroke-width=".8"/>
+  <path d="M14 62 L60 62" fill="none" stroke="#46505c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="63" cy="62" r="3.6" fill="#e8c4a0" stroke="#a87a50" stroke-width=".8"/><path d="M56 50 q8 -6 14 0 M56 74 q8 6 14 0" fill="none" stroke="var(--bad)" stroke-width="1.8"/><path d="M68 48 l3 3 l-4 1 M68 76 l3 -3 l-4 -1" fill="none" stroke="var(--bad)" stroke-width="1.8"/>
+  <path d="M-15 58 Q0 52 15 58 L16 110 Q0 114 -16 110 Z" fill="url(#ha-chaleco)" stroke="#a65a10" stroke-width="1"/>
+  <path d="M-15 82 H15 M-16 96 H16" stroke="#e8e6df" stroke-width="2.5"/>
+  <path d="M0 56 V110" stroke="#a65a10" stroke-width="1"/>
+  <circle cx="0" cy="42" r="10" fill="#e8c4a0" stroke="#a87a50" stroke-width="1"/>
+  <path d="M-11 40 Q-10 26 0 26 Q10 26 11 40 Z" fill="#f6c64a" stroke="#8a6200" stroke-width="1"/>
+  <path d="M-14 40 H14" stroke="#8a6200" stroke-width="2" stroke-linecap="round"/>
+ </g>
+ <g transform="translate(240 0)">
+  <ellipse cx="0" cy="156" rx="22" ry="3" fill="#000" opacity=".1"/>
+  <path d="M-9 108 L-11 150 M9 108 L11 150" stroke="url(#ha-pant)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M-18 150 h12 v5 h-14 z M6 150 h12 l2 5 h-14 z" fill="#1d1f22"/>
+  <path d="M-14 62 L-60 62" fill="none" stroke="#46505c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-63" cy="62" r="3.6" fill="#e8c4a0" stroke="#a87a50" stroke-width=".8"/><path d="M-56 50 q-8 -6 -14 0 M-56 74 q-8 6 -14 0" fill="none" stroke="var(--bad)" stroke-width="1.8"/>
+  <path d="M14 62 L60 62" fill="none" stroke="#46505c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="63" cy="62" r="3.6" fill="#e8c4a0" stroke="#a87a50" stroke-width=".8"/><path d="M56 50 q8 -6 14 0 M56 74 q8 6 14 0" fill="none" stroke="var(--bad)" stroke-width="1.8"/>
+  <path d="M-15 58 Q0 52 15 58 L16 110 Q0 114 -16 110 Z" fill="url(#ha-chaleco)" stroke="#a65a10" stroke-width="1"/>
+  <path d="M-15 82 H15 M-16 96 H16" stroke="#e8e6df" stroke-width="2.5"/>
+  <path d="M0 56 V110" stroke="#a65a10" stroke-width="1"/>
+  <circle cx="0" cy="42" r="10" fill="#e8c4a0" stroke="#a87a50" stroke-width="1"/>
+  <path d="M-11 40 Q-10 26 0 26 Q10 26 11 40 Z" fill="#f6c64a" stroke="#8a6200" stroke-width="1"/>
+  <path d="M-14 40 H14" stroke="#8a6200" stroke-width="2" stroke-linecap="round"/>
+ </g>
+ <g transform="translate(400 0)">
+  <ellipse cx="0" cy="156" rx="22" ry="3" fill="#000" opacity=".1"/>
+  <path d="M-9 108 L-11 150 M9 108 L11 150" stroke="url(#ha-pant)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M-18 150 h12 v5 h-14 z M6 150 h12 l2 5 h-14 z" fill="#1d1f22"/>
+  <path d="M-14 62 Q-20 84 -20 104" fill="none" stroke="#46505c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-20" cy="106" r="3.6" fill="#e8c4a0" stroke="#a87a50" stroke-width=".8"/>
+  <path d="M14 62 L30 60 L30 30" fill="none" stroke="#46505c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="27" r="3.6" fill="#e8c4a0" stroke="#a87a50" stroke-width=".8"/><path d="M30 24 V14" stroke="#a87a50" stroke-width="2.2" stroke-linecap="round"/><circle cx="30" cy="10" r="7" fill="none" stroke="var(--bad)" stroke-width="1.8" stroke-dasharray="4 3"/><path d="M36 6 l2 4 l-4 0" fill="none" stroke="var(--bad)" stroke-width="1.6"/>
+  <path d="M-15 58 Q0 52 15 58 L16 110 Q0 114 -16 110 Z" fill="url(#ha-chaleco)" stroke="#a65a10" stroke-width="1"/>
+  <path d="M-15 82 H15 M-16 96 H16" stroke="#e8e6df" stroke-width="2.5"/>
+  <path d="M0 56 V110" stroke="#a65a10" stroke-width="1"/>
+  <circle cx="0" cy="42" r="10" fill="#e8c4a0" stroke="#a87a50" stroke-width="1"/>
+  <path d="M-11 40 Q-10 26 0 26 Q10 26 11 40 Z" fill="#f6c64a" stroke="#8a6200" stroke-width="1"/>
+  <path d="M-14 40 H14" stroke="#8a6200" stroke-width="2" stroke-linecap="round"/>
+ </g>
+ <g transform="translate(560 0)">
+  <ellipse cx="0" cy="156" rx="22" ry="3" fill="#000" opacity=".1"/>
+  <path d="M-9 108 L-11 150 M9 108 L11 150" stroke="url(#ha-pant)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M-18 150 h12 v5 h-14 z M6 150 h12 l2 5 h-14 z" fill="#1d1f22"/>
+  <path d="M-14 62 Q-20 84 -20 104" fill="none" stroke="#46505c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-20" cy="106" r="3.6" fill="#e8c4a0" stroke="#a87a50" stroke-width=".8"/>
+  <path d="M14 62 L28 92 L30 106" fill="none" stroke="#46505c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="30" cy="109" r="3.6" fill="#e8c4a0" stroke="#a87a50" stroke-width=".8"/><path d="M30 112 V122" stroke="#a87a50" stroke-width="2.2" stroke-linecap="round"/><circle cx="30" cy="127" r="7" fill="none" stroke="var(--bad)" stroke-width="1.8" stroke-dasharray="4 3"/><path d="M36 131 l2 -4 l-4 0" fill="none" stroke="var(--bad)" stroke-width="1.6"/>
+  <path d="M-15 58 Q0 52 15 58 L16 110 Q0 114 -16 110 Z" fill="url(#ha-chaleco)" stroke="#a65a10" stroke-width="1"/>
+  <path d="M-15 82 H15 M-16 96 H16" stroke="#e8e6df" stroke-width="2.5"/>
+  <path d="M0 56 V110" stroke="#a65a10" stroke-width="1"/>
+  <circle cx="0" cy="42" r="10" fill="#e8c4a0" stroke="#a87a50" stroke-width="1"/>
+  <path d="M-11 40 Q-10 26 0 26 Q10 26 11 40 Z" fill="#f6c64a" stroke="#8a6200" stroke-width="1"/>
+  <path d="M-14 40 H14" stroke="#8a6200" stroke-width="2" stroke-linecap="round"/>
+ </g>
+ <g font-family="Source Sans 3,Arial,sans-serif" font-size="14" text-anchor="middle" fill="currentColor">
+  <text x="80" y="185">Parar</text><text x="240" y="185">Parada de emergencia</text>
+  <text x="400" y="185">Subir (girar índice arriba)</text><text x="560" y="185">Bajar (girar índice abajo)</text></g>
+</svg>

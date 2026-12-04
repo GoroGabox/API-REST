@@ -93,11 +93,97 @@ def rerender(curso: dict, svgs: dict[str, str], *, motor: str = "chrome", escala
             "detalle": detalle, "archivos": nuevas}
 
 
+def _render(svg: str, *, escala: float, motor: str, carpeta: Path, prefijo: str, rotulos: bool) -> dict:
+    png = H.rasterizar_svg(svg, escala=escala, motor=motor)
+    h = hashlib.sha1(png).hexdigest()
+    carpeta.mkdir(parents=True, exist_ok=True)
+    (carpeta / f"{h[:16]}.png").write_bytes(png)
+    n = {"hash": h, "archivo": f"{prefijo}/{h[:16]}.png"}
+    if rotulos:
+        rot, quitar = H.rotulos_svg(svg)
+        if rot:
+            base = H.rasterizar_svg(H.svg_sin_textos(svg, quitar), escala=escala, motor=motor)
+            nb = f"{hashlib.sha1(base).hexdigest()[:16]}.png"
+            (carpeta / nb).write_bytes(base)
+            n.update(rotulos=rot, base=f"{prefijo}/{nb}")
+    return n
+
+
+def redibujar(curso: dict, svg_dir: Path, *, motor: str = "chrome", escala: float = 2.0, carpeta: Path,
+              prefijo: str, rotulos: bool = True) -> dict:
+    """Láminas redibujadas a mano: ``<svg_dir>/<meta.lamina>.svg`` reemplaza el dibujo del recurso
+    (misma ``clave``; ``url`` → ``meta.url_anterior``). ``divisiones.json`` reparte una lámina en
+    varias figuras, una por elemento (como las señales): marcador → figuras + ``**Nombre.**``."""
+    import re
+
+    efectivo = H.motor_lamina(motor)
+    if motor == "chrome" and efectivo != "chrome":
+        raise CommandError("No hay Chrome ni Edge instalados (o define LAMINAS_NAVEGADOR).")
+    div_path = svg_dir / "divisiones.json"
+    divisiones = {k: v for k, v in (json.loads(div_path.read_text(encoding="utf-8")) if div_path.exists() else {}).items()
+                  if not k.startswith("_")}
+    cache: dict[str, dict] = {}
+
+    def render(nombre: str) -> dict:
+        if nombre not in cache:
+            svg = (svg_dir / f"{nombre}.svg").read_text(encoding="utf-8")
+            cache[nombre] = _render(svg, escala=escala, motor=efectivo, carpeta=carpeta, prefijo=prefijo, rotulos=rotulos)
+        return cache[nombre]
+
+    hechos, divididos = [], []
+    for lec in curso.get("lessons") or []:
+        nuevos = []
+        for r in lec.get("recursos") or []:
+            m = r.get("meta") or {}
+            k = m.get("lamina")
+            if r.get("tipo") != "imagen" or not k:
+                nuevos.append(r)
+                continue
+            if k in divisiones:
+                d, bloques = divisiones[k], []
+                for i, p in enumerate(d["partes"], start=1):
+                    n = render(p["svg"])
+                    clave = f"{r['clave']}-{i}"
+                    nuevos.append({"tipo": "imagen", "rol": "figura", "clave": clave, "orden": r.get("orden"), "titulo": "",
+                                   "archivo_local": n["archivo"], "url": "",
+                                   "meta": {"pie": p["nombre"], "alt": p["nombre"], "origen": "html", "hash": n["hash"],
+                                            "ext": "png", "render": efectivo, "lamina": p["svg"], "division": k,
+                                            "senal": {"nombre": p["nombre"].upper()}}})
+                    bloques.append(f"{{{{figura:{clave}}}}}\n\n**{p['nombre'].upper()}.**")
+                texto = (d.get("texto") + "\n\n") if d.get("texto") else ""
+                lec["contenido"] = lec["contenido"].replace(f"{{{{figura:{r['clave']}}}}}", texto + "\n\n".join(bloques))
+                divididos.append({"leccion": lec.get("nombre"), "clave": r["clave"], "partes": len(d["partes"])})
+                continue
+            if not (svg_dir / f"{k}.svg").exists():
+                nuevos.append(r)
+                continue
+            n = render(k)
+            if r.get("url"):
+                m["url_anterior"] = r["url"]
+            r["url"] = ""
+            r["archivo_local"] = n["archivo"]
+            m.update({"hash": n["hash"], "ext": "png", "render": efectivo, "margen": H.MARGEN_LAMINA, "redibujada": True})
+            m.pop("base_sin_texto", None)
+            m.pop("rotulos", None)
+            r.pop("archivo_base_sin_texto", None)
+            if n.get("rotulos"):
+                m["rotulos"] = n["rotulos"]
+                r["archivo_base_sin_texto"] = n["base"]
+            r["meta"] = m
+            nuevos.append(r)
+            hechos.append({"leccion": lec.get("nombre"), "clave": r["clave"], "lamina": k, "rotulos": len(n.get("rotulos") or [])})
+        if "recursos" in lec:
+            lec["recursos"] = nuevos
+    return {"motor": efectivo, "redibujadas": hechos, "divididas": divididos}
+
+
 class Command(BaseCommand):
     help = "Re-renderiza con Chrome/Edge las láminas SVG de un curso HTML y las reemplaza por clave en el JSON."
 
     def add_arguments(self, parser):
-        parser.add_argument("--html", required=True, help="Curso HTML de origen (out/cd/zip/…).")
+        parser.add_argument("--html", help="Curso HTML de origen (out/cd/zip/…).")
+        parser.add_argument("--svg-dir", help="Láminas redibujadas (<meta.lamina>.svg + divisiones.json), "
+                                              "p. ej. content_pipeline/laminas; reemplaza a --html.")
         parser.add_argument("--course", required=True, help="JSON del curso (publicado o no).")
         parser.add_argument("--out", required=True, help="JSON de salida.")
         parser.add_argument("--motor", default="chrome", choices=["chrome", "auto", "pymupdf"])
@@ -112,10 +198,27 @@ class Command(BaseCommand):
             raise CommandError(f"No existe {src}")
         if out.resolve() == src.resolve():
             raise CommandError("--out debe ser distinto de --course (el original se conserva).")
-        datos = H.extraer(o["html"])
         curso = copy.deepcopy(json.loads(src.read_text(encoding="utf-8")))
         codigo = (curso.get("manifest", {}).get("curso", {}).get("codigo") or "X").strip()
         prefijo = f"figuras_{codigo}"
+        if o.get("svg_dir"):
+            prefijo = f"{out.stem}_laminas"
+            info = redibujar(curso, Path(o["svg_dir"]), motor=o["motor"], escala=o["escala"],
+                             carpeta=out.parent / prefijo, prefijo=prefijo, rotulos=o["rotulos"])
+            for d in info["redibujadas"]:
+                self.stdout.write(f"  {d['lamina']:<12} {d['clave']}  rótulos: {d['rotulos']}  ({d['leccion']})")
+            for d in info["divididas"]:
+                self.stdout.write(f"  dividida {d['clave']} en {d['partes']} figuras ({d['leccion']})")
+            curso.setdefault("revision_humana", []).append({
+                "tipo": "redibujar_laminas", "svg_dir": str(o["svg_dir"]), "motor": info["motor"],
+                "redibujadas": len(info["redibujadas"]), "divididas": len(info["divididas"])})
+            out.write_text(json.dumps(curso, ensure_ascii=False, indent=2), encoding="utf-8")
+            self.stdout.write(self.style.SUCCESS(
+                f"Escrito {out}: {len(info['redibujadas'])} redibujadas, {len(info['divididas'])} divididas"))
+            return
+        if not o.get("html"):
+            raise CommandError("Falta --html (o --svg-dir).")
+        datos = H.extraer(o["html"])
         info = rerender(curso, datos["svg"], motor=o["motor"], escala=o["escala"],
                         carpeta=out.parent / prefijo, prefijo=prefijo, escribir=not o["dry_run"],
                         rotulos=o["rotulos"])
