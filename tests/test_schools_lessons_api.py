@@ -90,3 +90,33 @@ class LessonApiOrderingTests(TestCase):
             [lesson["id"] for lesson in response.data[1]["lecciones"]],
             [self.u2_p1.id, self.u2_p2.id],
         )
+
+class LessonApiBaseAdminTests(TestCase):
+    """`?base=1` deja al admin solo con el curso base (vista como estudiante)."""
+
+    def setUp(self):
+        from schools.models import Escuela
+        self.client = APIClient()
+        admin = Usuario.objects.create_user(
+            email="admin@example.com", nombre="Ad", apellido="Min", password="secret123",
+        )
+        admin.is_active = True
+        admin.is_superuser = True
+        admin.is_staff = True
+        admin.save()
+        self.client.force_authenticate(admin)
+        self.curso = Curso.objects.create(nombre="Curso B", codigo="BT", descripcion="x")
+        unidad = Unidad.objects.create(curso=self.curso, nombre="U1", orden=1)
+        escuela = Escuela.objects.create(nombre="Escuela X", direccion="Calle 1")
+        self.base = Leccion.objects.create(curso=self.curso, unidad=unidad, nombre="Base", posicion=1, tipo="texto")
+        self.propia = Leccion.objects.create(
+            curso=self.curso, unidad=unidad, nombre="Propia", posicion=2, tipo="texto", escuela=escuela,
+        )
+
+    def test_sin_base_ve_todas(self):
+        r = self.client.get(f"/api/v1/schools/lessons/?curso={self.curso.id}", secure=True)
+        self.assertEqual({l["id"] for l in r.data}, {self.base.id, self.propia.id})
+
+    def test_con_base_solo_curso_base(self):
+        r = self.client.get(f"/api/v1/schools/lessons/?curso={self.curso.id}&base=1", secure=True)
+        self.assertEqual([l["id"] for l in r.data], [self.base.id])

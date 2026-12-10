@@ -821,6 +821,10 @@ class LeccionViewSet(viewsets.ModelViewSet):
         # todo (curación/preview). Anónimo: nada (además ReadOnlyOrAdmin exige auth).
         user = self.request.user
         if is_admin(user):
+            # `?base=1`: solo el curso base, sin lecciones propias de escuelas
+            # (vista "como estudiante" del admin).
+            if self.request.query_params.get('base') in ('1', 'true'):
+                qs = qs.filter(escuela__isnull=True)
             return qs
         # Lecciones propias de una escuela (plan de estudio): solo su escuela.
         qs = qs.filter(Q(escuela__isnull=True) | Q(escuela_id=user.escuela_id))
