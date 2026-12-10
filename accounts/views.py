@@ -100,8 +100,10 @@ class UsuarioListView(ListCreateAPIView):
         user = self.request.user
         if is_admin(user):
             return Usuario.objects.all()
-        if is_director(user):
-            return Usuario.objects.filter(escuela_id=user.escuela_id, is_estudiante=True)
+        if is_director(user) and user.escuela_id:
+            # Con sede (plan Pro), solo los alumnos de su sede.
+            from schools.equipo import estudiantes_visibles
+            return estudiantes_visibles(user, user.escuela_id)
         return Usuario.objects.none()
 
 

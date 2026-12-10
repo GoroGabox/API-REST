@@ -101,6 +101,12 @@ class _AnaliticaBase(APIView):
         qs = services.filtrar_pruebas_analitica(
             self.modelo.objects.all(), prefijo=self.prefijo, **filtros
         )
+        if not is_admin(request.user) and request.user.escuela_id:
+            # Director con sede (plan Pro): solo sus alumnos.
+            from schools.equipo import estudiantes_visibles
+            visibles = estudiantes_visibles(request.user, request.user.escuela_id)
+            if visibles is not None:
+                qs = qs.filter(**{f"{self.prefijo}estudiante__in": visibles})
 
         if (request.query_params.get("formato") or "").lower() == "csv":
             return self._csv(qs)

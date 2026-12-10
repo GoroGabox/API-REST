@@ -201,6 +201,11 @@ class ProgresoEstudianteDetalleView(APIView):
 
         if estudiante.escuela_id != school_id and not is_admin(request.user):
             return Response({"detail": "El estudiante no pertenece a esta escuela."}, status=status.HTTP_404_NOT_FOUND)
+        # Director con sede (plan Pro): solo alumnos de su sede.
+        if is_director(request.user) and not is_admin(request.user):
+            from .equipo import estudiantes_visibles
+            if not estudiantes_visibles(request.user, school_id).filter(pk=estudiante.pk).exists():
+                return Response({"detail": "El estudiante no pertenece a tu sede."}, status=status.HTTP_404_NOT_FOUND)
 
         inscripciones = (
             EstudianteCurso.objects
@@ -337,6 +342,10 @@ class CertificadosPorEscuelaView(APIView):
             .filter(estudiante__escuela_id=school_id)
             .select_related("estudiante", "curso", "prueba")
         )
+        # Director con sede (plan Pro): solo los certificados de alumnos de su sede.
+        if is_director(request.user) and not is_admin(request.user):
+            from .equipo import estudiantes_visibles
+            qs = qs.filter(estudiante__in=estudiantes_visibles(request.user, school_id))
 
         curso_param = request.query_params.get("curso")
         if curso_param:

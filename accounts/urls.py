@@ -8,6 +8,10 @@ from .views_admin_aprendizaje import (
     AdminAprendizajeView, AdminCertificadosView, AdminIntentosView, AdminPreguntasStatsView,
 )
 from .views_admin_estudiantes import AdminEstudianteFichaView, AdminEstudiantesView
+from .views_director import (
+    DirectorActividadView, DirectorAprendizajeView, DirectorBandejaView, DirectorEstudianteFichaView,
+    DirectorEstudiantesView, DirectorMovimientosLlavesView,
+)
 from .views_analitica import AnaliticaPruebasView, AnaliticaRespuestasView
 from .views import (
     MyTokenObtainPairView,
@@ -109,6 +113,12 @@ urlpatterns = [
     # Panel de admin (solo lectura): Resumen, Estado del sistema, Calidad del contenido.
     path("admin/resumen/", AdminResumenView.as_view(), name="admin_resumen"),
     path("admin/bandeja/", AdminBandejaView.as_view(), name="admin_bandeja"),
+    path("director/bandeja/", DirectorBandejaView.as_view(), name="director_bandeja"),
+    path("director/estudiantes/", DirectorEstudiantesView.as_view(), name="director_estudiantes"),
+    path("director/aprendizaje/", DirectorAprendizajeView.as_view(), name="director_aprendizaje"),
+    path("director/movimientos-llaves/", DirectorMovimientosLlavesView.as_view(), name="director_movimientos_llaves"),
+    path("director/actividad/", DirectorActividadView.as_view(), name="director_actividad"),
+    path("director/estudiantes/<int:user_id>/ficha/", DirectorEstudianteFichaView.as_view(), name="director_estudiante_ficha"),
     path("admin/estudiantes/", AdminEstudiantesView.as_view(), name="admin_estudiantes"),
     path("admin/aprendizaje/", AdminAprendizajeView.as_view(), name="admin_aprendizaje"),
     path("admin/aprendizaje/intentos/", AdminIntentosView.as_view(), name="admin_aprendizaje_intentos"),

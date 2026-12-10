@@ -1047,7 +1047,8 @@ class SolicitudAccesoViewSet(mixins.ListModelMixin,
             notificar(
                 director, 'access_request', 'Nueva solicitud de acceso',
                 mensaje,
-                data={'solicitud_id': solicitud.id, 'curso_id': solicitud.curso_id},
+                data={'solicitud_id': solicitud.id, 'curso_id': solicitud.curso_id,
+                      'estudiante_id': solicitud.estudiante_id},
                 email=True,
             )
 
@@ -1758,9 +1759,15 @@ class SubscriptionSeatsView(APIView):
     POST   /api/v1/schools/<school_id>/subscription-seats/        {estudiante_id} → asigna
     DELETE /api/v1/schools/<school_id>/subscription-seats/<cupo_id>/ → libera (reasignable)
 
-    Permisos: admin (cualquier escuela) o director (solo la suya).
+    Permisos: admin (cualquier escuela) o director (solo la suya). Un director
+    con sede (plan Pro) solo ve y mueve los cupos de alumnos de su sede.
     """
     permission_classes = [drf_permissions.IsAuthenticated]
+
+    @staticmethod
+    def _visibles(request, school_id):
+        from schools.equipo import estudiantes_visibles
+        return estudiantes_visibles(request.user, school_id)
 
     def _authz(self, request, school_id):
         try:
@@ -1779,7 +1786,8 @@ class SubscriptionSeatsView(APIView):
             return err
         qs = (
             CupoSuscripcion.objects
-            .filter(suscripcion__escuela_id=school_id, liberado_en__isnull=True)
+            .filter(suscripcion__escuela_id=school_id, liberado_en__isnull=True,
+                    estudiante__in=self._visibles(request, school_id))
             .select_related("estudiante")
             .annotate(cursos=Count("estudiante__estudiantecurso"))
             .order_by("-asignado_en")
@@ -1810,6 +1818,8 @@ class SubscriptionSeatsView(APIView):
             return Response({"error": "Estudiante no encontrado."}, status=status.HTTP_404_NOT_FOUND)
         if estudiante.escuela_id != school_id:
             return Response({"error": "El estudiante no pertenece a tu escuela."}, status=status.HTTP_403_FORBIDDEN)
+        if not self._visibles(request, school_id).filter(pk=estudiante.pk).exists():
+            return Response({"error": "Estudiante no encontrado."}, status=status.HTTP_404_NOT_FOUND)
         try:
             cupo = asignar_cupo(Escuela.objects.get(pk=school_id), estudiante, por=request.user)
         except SuscripcionError as e:
@@ -1824,7 +1834,8 @@ class SubscriptionSeatsView(APIView):
             return err
         cupo = (
             CupoSuscripcion.objects.select_related("estudiante")
-            .filter(pk=cupo_id, suscripcion__escuela_id=school_id).first()
+            .filter(pk=cupo_id, suscripcion__escuela_id=school_id,
+                    estudiante__in=self._visibles(request, school_id)).first()
         )
         if cupo is None:
             return Response({"detail": "Cupo no encontrado."}, status=status.HTTP_404_NOT_FOUND)
