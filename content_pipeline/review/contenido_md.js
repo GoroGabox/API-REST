@@ -7,6 +7,8 @@
 const ContenidoMd = (() => {
   const TIPOS = { NORMA: "Norma y sanción", ATENCION: "Atención", DEBES_SABER: "Debes saber", DATO: "Dato", CONSEJO: "Consejo" };
   const FIG = /^\{\{\s*figura\s*:\s*([A-Za-z0-9_-]+)\s*\}\}$/;
+  // Modelo 3D de mecánica: {{modelo:<escena>}} o {{modelo:<escena>:<fase>}}.
+  const MODELO = /^\{\{\s*modelo\s*:\s*([a-z0-9-]+)(?:\s*:\s*([a-z0-9-]+))?\s*\}\}$/;
   const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
   const HR = /^(?:-{3,}|\*{3,}|_{3,})$/;
   const FENCE = /^```/;
@@ -39,7 +41,7 @@ const ContenidoMd = (() => {
   const startsTable = (lines, i) => i + 1 < lines.length && isRow(lines[i]) && isSep(lines[i + 1]);
   const startsBlock = (lines, i) => {
     const s = lines[i].trim();
-    return !s || FIG.test(s) || HEADING.test(s) || HR.test(s) || FENCE.test(s) || s.startsWith(">")
+    return !s || FIG.test(s) || MODELO.test(s) || HEADING.test(s) || HR.test(s) || FENCE.test(s) || s.startsWith(">")
       || UL.test(s) || OL.test(s) || startsTable(lines, i) || (TABLE_TITLE.test(s) && startsTable(lines, i + 1));
   };
 
@@ -60,6 +62,7 @@ const ContenidoMd = (() => {
         continue;
       }
       if ((m = FIG.exec(s))) { blocks.push({ t: "figura", id: m[1] }); i++; continue; }
+      if ((m = MODELO.exec(s))) { blocks.push({ t: "modelo", id: m[1], fase: m[2] || null }); i++; continue; }
       if ((m = HEADING.exec(s))) { blocks.push({ t: "heading", level: m[1].length, text: m[2] }); i++; continue; }
       if (HR.test(s)) { blocks.push({ t: "hr" }); i++; continue; }
       if (s.startsWith(">")) {

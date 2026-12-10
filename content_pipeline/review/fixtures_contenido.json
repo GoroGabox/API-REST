@@ -346,6 +346,26 @@
           ]
         }
       ]
+    },
+    {
+      "nombre": "modelo 3D con y sin fase",
+      "md": "Texto.\n{{modelo:frenos-disco:caliper}}\n\n{{modelo:abs}}",
+      "esperado": [
+        {
+          "t": "paragraph",
+          "text": "Texto."
+        },
+        {
+          "t": "modelo",
+          "id": "frenos-disco",
+          "fase": "caliper"
+        },
+        {
+          "t": "modelo",
+          "id": "abs",
+          "fase": null
+        }
+      ]
     }
   ],
   "linea": [
