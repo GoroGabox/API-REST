@@ -325,3 +325,50 @@ class PruebaEjercicio(models.Model):
 
     def __str__(self):
         return f'#{self.prueba_id}${self.ejercicio_id}'
+
+
+class EjecucionTarea(models.Model):
+    """Cada corrida de una tarea programada (p. ej. `tareas_suscripciones`).
+
+    Sirve para ver en el panel de admin si el cron corrió hoy y con qué
+    resultado. Se escribe con `accounts.tareas.registrar_ejecucion`.
+    """
+    nombre = models.CharField(max_length=60, db_index=True)
+    inicio = models.DateTimeField(auto_now_add=True)
+    fin = models.DateTimeField(null=True, blank=True)
+    ok = models.BooleanField(default=False)
+    resumen = models.JSONField(default=dict, blank=True)
+    error = models.TextField(blank=True, default='')
+
+    class Meta:
+        ordering = ['-inicio']
+
+    def __str__(self):
+        return f'{self.nombre} {self.inicio:%Y-%m-%d %H:%M} {"ok" if self.ok else "error"}'
+
+
+class RegistroActividad(models.Model):
+    """Un cambio hecho por un admin o un director a través de la API.
+
+    Lo escribe `accounts.middleware.RegistroActividadMiddleware` después de
+    cada POST/PUT/PATCH/DELETE exitoso. Nunca guarda contraseñas, tokens ni
+    códigos: solo los campos de `CAMPOS_VISIBLES` con su valor y los nombres
+    del resto.
+    """
+    usuario = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True, related_name='actividad')
+    rol = models.CharField(max_length=10)  # admin | director
+    metodo = models.CharField(max_length=6)
+    ruta = models.CharField(max_length=255)
+    vista = models.CharField(max_length=120, blank=True, default='')
+    objeto_id = models.CharField(max_length=64, blank=True, default='')
+    descripcion = models.CharField(max_length=160)
+    datos = models.JSONField(default=dict, blank=True)
+    estado = models.PositiveSmallIntegerField()
+    fecha = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-fecha', '-id']
+        indexes = [models.Index(fields=['usuario', 'fecha'])]
+
+    def __str__(self):
+        return f'{self.fecha:%Y-%m-%d %H:%M} {self.usuario_id}: {self.descripcion}'

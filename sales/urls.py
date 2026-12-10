@@ -52,6 +52,7 @@ urlpatterns = [
     path('admin/precios/evolucion/', views_admin.PrecioEvolucionView.as_view(), name='admin_precio_evolucion'),
     path('admin/precios/historial/', views_admin.PrecioHistorialView.as_view(), name='admin_precio_historial'),
     path('admin/cartera/<str:segmento>/', views_admin.CarteraView.as_view(), name='admin_cartera'),
+    path('admin/escuelas/<int:escuela_id>/ficha/', views_admin.EscuelaFichaView.as_view(), name='admin_escuela_ficha'),
     path('admin/oportunidades/', views_admin.OportunidadesView.as_view(), name='admin_oportunidades'),
     path('webpay_init/', SaleInitiationViewSet.as_view(), name='webpay_init_view'),
     path('webpay_confirm/', PaymentConfirmationView.as_view(), name='webpay_confirm_view'),

@@ -496,12 +496,18 @@ def _accesos_vigentes(now):
     )
 
 
-def cartera_escuelas(now=None):
+def cartera_escuelas(now=None, escuela_id=None):
+    """Una fila por escuela (o solo la de `escuela_id`, para su ficha)."""
     now = now or timezone.now()
     ventana = now - timedelta(weeks=SEMANAS_CONSUMO)
+    escuelas = Escuela.objects.all().order_by("nombre")
+    ventas_b2b = pagadas().filter(escuela__isnull=False).exclude(item_type="curso")
+    if escuela_id is not None:
+        escuelas = escuelas.filter(id=escuela_id)
+        ventas_b2b = ventas_b2b.filter(escuela_id=escuela_id)
 
     compras = defaultdict(list)
-    for v in pagadas().filter(escuela__isnull=False).exclude(item_type="curso").select_related("producto").order_by("fecha_venta"):
+    for v in ventas_b2b.select_related("producto").order_by("fecha_venta"):
         compras[v.escuela_id].append(v)
     consumo = {
         r["escuela"]: -(r["s"] or 0)
@@ -534,7 +540,7 @@ def cartera_escuelas(now=None):
     )
 
     filas = []
-    for e in Escuela.objects.all().order_by("nombre"):
+    for e in escuelas:
         vs = compras.get(e.id, [])
         total = sum(_int(v.monto_pagado) for v in vs)
         fechas = [v.fecha_venta for v in vs]
@@ -565,6 +571,85 @@ def cartera_escuelas(now=None):
             "suscripcion": _sus_cartera(suscripciones.get(e.id), cupos_usados, now),
         })
     return filas
+
+
+ALUMNOS_FICHA = 300  # tope de alumnos listados en la ficha de una escuela
+
+
+def ficha_escuela(escuela, now=None):
+    """Ficha 360 de una escuela para el admin: datos, cartera, directores,
+    alumnos (con su acceso vigente y cupo), últimas ventas y movimientos de llaves."""
+    from .models import CupoSuscripcion, MovimientoLlaves as Mov
+
+    now = now or timezone.now()
+    cartera = (cartera_escuelas(now, escuela_id=escuela.id) or [None])[0]
+
+    directores = [
+        {
+            "id": d.id, "nombre": nombre_usuario(d), "email": d.email, "telefono": d.telefono or "",
+            "activo": d.is_active, "sede": d.sede.nombre if d.sede_id else None,
+        }
+        for d in Usuario.objects.filter(is_director=True, escuela=escuela).select_related("sede").order_by("nombre", "id")
+    ]
+
+    alumnos_qs = Usuario.objects.filter(is_estudiante=True, escuela=escuela)
+    ids = list(alumnos_qs.values_list("id", flat=True))
+    accesos = defaultdict(list)
+    for ec in _accesos_vigentes(now).filter(estudiante_id__in=ids).select_related("curso_id", "access_key_id"):
+        accesos[ec.estudiante_id_id].append(ec)
+    con_cupo = set(
+        CupoSuscripcion.objects.filter(estudiante_id__in=ids, liberado_en__isnull=True, suscripcion__escuela=escuela)
+        .values_list("estudiante_id", flat=True)
+    )
+    lecciones = dict(
+        EstudianteLeccion.objects.filter(estudiante_id__in=ids)
+        .values("estudiante").annotate(n=Count("id")).values_list("estudiante", "n")
+    )
+    alumnos = []
+    for u in alumnos_qs.only("id", "nombre", "apellido", "email", "is_active", "last_active_date"):
+        vig = accesos.get(u.id, [])
+        vence = [ec.access_key_id.valid_until for ec in vig if ec.access_key_id.valid_until]
+        alumnos.append({
+            "id": u.id,
+            "nombre": nombre_usuario(u),
+            "email": u.email,
+            "activo": u.is_active,
+            "cursos": sorted({ec.curso_id.nombre for ec in vig}),
+            "vence": min(vence).isoformat() if vence else None,
+            "origen": vig[0].access_key_id.origen if vig else None,
+            "cupo": u.id in con_cupo,
+            "lecciones_completadas": lecciones.get(u.id, 0),
+            "ultimo_dia_activo": u.last_active_date.isoformat() if u.last_active_date else None,
+        })
+    # Con acceso primero; dentro de cada grupo, por nombre.
+    alumnos.sort(key=lambda a: (not (a["cursos"] or a["cupo"]), a["nombre"].lower()))
+
+    ventas = (
+        Venta.objects.filter(escuela=escuela)
+        .filter(Q(payment_status__in=ESTADOS_PAGADOS) | Q(pay_system="TRANSFERENCIA", payment_status="pendiente"))
+        .select_related("producto", "curso", "escuela", "usuario", "plan_suscripcion")
+        .order_by("-fecha_venta", "-id")[:10]
+    )
+    motivos = dict(Mov.MOTIVOS)
+
+    return {
+        "escuela": {
+            "id": escuela.id, "nombre": escuela.nombre, "direccion": escuela.direccion, "email": escuela.email,
+            "telefono": escuela.telefono, "codigo": escuela.codigo, "basic_key": escuela.basic_key,
+        },
+        "cartera": cartera,
+        "directores": directores,
+        "alumnos": {
+            "total": len(alumnos),
+            "con_acceso": sum(1 for a in alumnos if a["cursos"] or a["cupo"]),
+            "results": alumnos[:ALUMNOS_FICHA],
+        },
+        "ventas": [fila_venta(v) for v in ventas],
+        "movimientos": [
+            {"fecha": m.fecha.isoformat(), "cantidad": m.cantidad, "motivo": motivos.get(m.motivo, m.motivo)}
+            for m in Mov.objects.filter(escuela=escuela).order_by("-fecha")[:15]
+        ],
+    }
 
 
 def _sus_cartera(sus, cupos_usados, now):

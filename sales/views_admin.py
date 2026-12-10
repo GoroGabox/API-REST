@@ -274,6 +274,16 @@ class CarteraView(APIView):
         return Response({"results": filas, "count": len(filas)})
 
 
+class EscuelaFichaView(APIView):
+    """GET sales/admin/escuelas/<id>/ficha/ — ficha 360 de una escuela (ver `comercial.ficha_escuela`)."""
+    permission_classes = [IsAdmin]
+
+    def get(self, request, escuela_id):
+        from schools.models import Escuela
+        escuela = get_object_or_404(Escuela, pk=escuela_id)
+        return Response(comercial.ficha_escuela(escuela))
+
+
 class OportunidadesView(APIView):
     """GET sales/admin/oportunidades/ — a quién ofrecer qué (motivo + sugerencia).
 

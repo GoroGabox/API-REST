@@ -1,7 +1,13 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
-from .views_admin import AdminCalidadView, AdminEstadoView, AdminResumenView
+from .views_admin import (
+    AdminActividadView, AdminBandejaView, AdminBuscarView, AdminCalidadView, AdminEstadoView, AdminResumenView,
+)
+from .views_admin_aprendizaje import (
+    AdminAprendizajeView, AdminCertificadosView, AdminIntentosView, AdminPreguntasStatsView,
+)
+from .views_admin_estudiantes import AdminEstudianteFichaView, AdminEstudiantesView
 from .views_analitica import AnaliticaPruebasView, AnaliticaRespuestasView
 from .views import (
     MyTokenObtainPairView,
@@ -102,7 +108,16 @@ urlpatterns = [
     path("me/stats/", MeStatsView.as_view(), name="me_stats"),
     # Panel de admin (solo lectura): Resumen, Estado del sistema, Calidad del contenido.
     path("admin/resumen/", AdminResumenView.as_view(), name="admin_resumen"),
+    path("admin/bandeja/", AdminBandejaView.as_view(), name="admin_bandeja"),
+    path("admin/estudiantes/", AdminEstudiantesView.as_view(), name="admin_estudiantes"),
+    path("admin/aprendizaje/", AdminAprendizajeView.as_view(), name="admin_aprendizaje"),
+    path("admin/aprendizaje/intentos/", AdminIntentosView.as_view(), name="admin_aprendizaje_intentos"),
+    path("admin/aprendizaje/certificados/", AdminCertificadosView.as_view(), name="admin_aprendizaje_certificados"),
+    path("admin/aprendizaje/preguntas/", AdminPreguntasStatsView.as_view(), name="admin_aprendizaje_preguntas"),
+    path("admin/estudiantes/<int:user_id>/ficha/", AdminEstudianteFichaView.as_view(), name="admin_estudiante_ficha"),
     path("admin/estado/", AdminEstadoView.as_view(), name="admin_estado"),
+    path("admin/actividad/", AdminActividadView.as_view(), name="admin_actividad"),
+    path("admin/buscar/", AdminBuscarView.as_view(), name="admin_buscar"),
     path("admin/calidad/", AdminCalidadView.as_view(), name="admin_calidad"),
     path("me/temas/", MisTemasView.as_view(), name="me_temas"),
     path("me/achievements/", MeAchievementsView.as_view(), name="me_achievements"),

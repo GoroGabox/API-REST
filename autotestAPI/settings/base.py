@@ -50,6 +50,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Quién cambió qué (admin y directores): después de la autenticación de DRF.
+    'accounts.middleware.RegistroActividadMiddleware',
 ]
 
 ROOT_URLCONF = 'autotestAPI.urls'

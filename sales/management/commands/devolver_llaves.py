@@ -9,6 +9,8 @@ tarea diaria `tareas_suscripciones`.
 """
 from django.core.management.base import BaseCommand
 
+from accounts.tareas import registrar_ejecucion
+
 from sales.services import devolver_llaves_no_usadas
 
 
@@ -21,7 +23,13 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         dry = options["dry_run"]
-        filas = devolver_llaves_no_usadas(escuela_id=options["escuela"], dry_run=dry)
+        if dry:
+            filas = devolver_llaves_no_usadas(escuela_id=options["escuela"], dry_run=True)
+        else:
+            # La corrida real queda en `EjecucionTarea` (panel de admin › Sistema).
+            with registrar_ejecucion("devolver_llaves") as resumen:
+                filas = devolver_llaves_no_usadas(escuela_id=options["escuela"], dry_run=False)
+                resumen.update({"llaves_devueltas": sum(f["llaves"] for f in filas), "asignaciones": len(filas)})
         for f in filas:
             self.stdout.write(f"  escuela {f['escuela_id']}: +{f['llaves']} · {f['estudiante']} · {f['curso']}")
         total = sum(f["llaves"] for f in filas)
