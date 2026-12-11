@@ -330,15 +330,12 @@ class GamificationTests(APITestCase):
         self.assertFalse(r2.data['aprobado'])
         self.assertNotIn('corazones_restantes', r2.data)
 
-    def test_xp_por_correcta_evaluacion(self):
-        from accounts.gamification import XP_POR_CORRECTA_EVALUACION, XP_BONUS_APROBAR_EVALUACION
+    def test_submit_no_otorga_xp(self):
         r = self._generar(modalidad='evaluacion', tipo='rapida')
-        preguntas = r.data['preguntas']
-        r2 = self._submit(r.data['prueba_id'], preguntas, respuesta='a')
+        r2 = self._submit(r.data['prueba_id'], r.data['preguntas'], respuesta='a')
         self.user.refresh_from_db()
-        esperado = 10 * XP_POR_CORRECTA_EVALUACION + XP_BONUS_APROBAR_EVALUACION
-        self.assertEqual(self.user.xp, esperado)
-        self.assertEqual(r2.data['xp_ganado'], esperado)
+        self.assertEqual(self.user.xp, 0)
+        self.assertNotIn('xp_ganado', r2.data)
 
     def test_streak_se_actualiza_en_primera_submit(self):
         r = self._generar()
@@ -365,7 +362,9 @@ class MeEndpointsTests(APITestCase):
         self.assertEqual(r.data['email'], self.user.email)
         self.assertIn('stats', r.data)
         self.assertNotIn('hearts', r.data['stats'])
-        self.assertIn('level', r.data['stats'])
+        self.assertNotIn('level', r.data['stats'])
+        self.assertNotIn('xp', r.data['stats'])
+        self.assertIn('streak_current', r.data['stats'])
 
     def test_patch_me_actualiza_campos_de_perfil(self):
         r = self.client.patch(reverse('me_profile'), {
@@ -391,7 +390,9 @@ class MeEndpointsTests(APITestCase):
         # energy fue removido del modelo, no debe aparecer en la respuesta.
         self.assertNotIn('energy', r.data)
         self.assertNotIn('max_energy', r.data)
-        self.assertEqual(r.data['xp'], 0)
+        self.assertNotIn('xp', r.data)
+        self.assertNotIn('level', r.data)
+        self.assertEqual(r.data['streak_current'], 0)
 
     def test_achievements_lista_catalogo_con_earned_false(self):
         r = self.client.get(reverse('me_achievements'))

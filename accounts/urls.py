@@ -8,6 +8,7 @@ from .views_admin_aprendizaje import (
     AdminAprendizajeView, AdminCertificadosView, AdminIntentosView, AdminPreguntasStatsView,
 )
 from .views_admin_estudiantes import AdminEstudianteFichaView, AdminEstudiantesView
+from .views_estudiante import MiAvanceView, MiHoyView
 from .views_director import (
     DirectorActividadView, DirectorAprendizajeView, DirectorBandejaView, DirectorEstudianteFichaView,
     DirectorEstudiantesView, DirectorMovimientosLlavesView,
@@ -130,6 +131,8 @@ urlpatterns = [
     path("admin/buscar/", AdminBuscarView.as_view(), name="admin_buscar"),
     path("admin/calidad/", AdminCalidadView.as_view(), name="admin_calidad"),
     path("me/temas/", MisTemasView.as_view(), name="me_temas"),
+    path("me/hoy/", MiHoyView.as_view(), name="me_hoy"),
+    path("me/avance/", MiAvanceView.as_view(), name="me_avance"),
     path("me/achievements/", MeAchievementsView.as_view(), name="me_achievements"),
 
     # 2FA (TOTP)

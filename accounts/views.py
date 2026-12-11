@@ -879,13 +879,10 @@ class MeStatsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        from . import gamification
         u = request.user
         u.refresh_from_db()
-        nivel = gamification.nivel_para_xp(u.xp)
+        # Gamificación = racha y logros: sin XP ni niveles.
         return Response({
-            'xp': u.xp,
-            **nivel,
             'streak_current': u.streak_current,
             'streak_longest': u.streak_longest,
             'streak_frozen_until': u.streak_frozen_until,

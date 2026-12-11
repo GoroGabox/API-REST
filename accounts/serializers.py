@@ -158,11 +158,8 @@ class UsuarioMeSerializer(serializers.ModelSerializer):
         return len(obj.totp_recovery_codes or [])
 
     def get_stats(self, obj):
-        from . import gamification
-        nivel = gamification.nivel_para_xp(obj.xp)
+        # Gamificación = racha y logros: sin XP ni niveles.
         return {
-            'xp': obj.xp,
-            **nivel,
             'streak_current': obj.streak_current,
             'streak_longest': obj.streak_longest,
             'streak_frozen_until': obj.streak_frozen_until,

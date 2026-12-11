@@ -1,9 +1,10 @@
-"""Servicios de gamificación: XP, streak, logros.
+"""Servicios de gamificación: racha (streak) y logros.
 
 Diseño:
 - Vidas (hearts): eliminadas. Ni las pruebas ni el examen final consumen ni
   exigen recursos; el examen final tampoco tiene espera entre intentos.
-- XP es acumulado; level se deriva con `nivel_para_xp(xp)`.
+- XP y niveles: eliminados (web, API y app). `Usuario.xp` queda en el modelo
+  sin uso; no se otorga ni se expone. Los logros de nivel salieron del catálogo.
 - Streak: actividad cuenta cuando el user envía una prueba (submit) en un día.
   Si el último día activo fue ayer → +1. Si fue hoy → no cambia. Si saltó días
   (sin frozen) → resetea a 1.
@@ -16,15 +17,10 @@ from decimal import Decimal
 from typing import List
 
 from django.db import transaction
-from django.db.models import F
 from django.utils import timezone
 
 from .models import Logro, Usuario, UsuarioLogro
 
-
-XP_POR_CORRECTA_PRACTICA = 5
-XP_POR_CORRECTA_EVALUACION = 10
-XP_BONUS_APROBAR_EVALUACION = 50
 
 # Logros catalogados (creados con get_or_create al chequear).
 LOGROS_CATALOGO = {
@@ -32,42 +28,7 @@ LOGROS_CATALOGO = {
     'racha-30':    {'nombre': 'Racha 30',    'descripcion': '30 días seguidos de actividad', 'icono': '🏆'},
     'pleno':       {'nombre': 'Pleno',       'descripcion': '100% en una evaluación',         'icono': '💯'},
     'primera-aprobacion': {'nombre': 'Primera aprobación', 'descripcion': 'Aprobaste tu primera evaluación', 'icono': '🎓'},
-    'nivel-5':     {'nombre': 'Nivel 5',     'descripcion': 'Alcanzaste nivel 5',              'icono': '⭐'},
-    'nivel-10':    {'nombre': 'Nivel 10',    'descripcion': 'Alcanzaste nivel 10',             'icono': '🌟'},
 }
-
-
-# ----------------- XP / Nivel -----------------
-
-def nivel_para_xp(xp: int) -> dict:
-    """Niveles cuadráticos: nivel N requiere N*100 XP cumulativo (1->100, 2->300, 3->600...).
-
-    Fórmula: total para llegar a nivel N = 50 * N * (N+1). Inverso aproximado:
-    N = floor((-1 + sqrt(1 + 8*xp/100)) / 2).
-    """
-    import math
-    if xp <= 0:
-        return {'level': 1, 'xp_para_nivel_actual': 0, 'xp_para_proximo_nivel': 100, 'progreso_pct': 0}
-    n = int((-1 + math.sqrt(1 + 8 * xp / 100)) / 2)
-    n = max(1, n)
-    xp_inicio = 50 * n * (n - 1)
-    xp_proximo = 50 * (n + 1) * n
-    rango = max(1, xp_proximo - xp_inicio)
-    progreso = max(0, min(100, int((xp - xp_inicio) * 100 / rango)))
-    return {
-        'level': n,
-        'xp_para_nivel_actual': xp_inicio,
-        'xp_para_proximo_nivel': xp_proximo,
-        'progreso_pct': progreso,
-    }
-
-
-def otorgar_xp(user: Usuario, cantidad: int, source: str = '') -> int:
-    if cantidad <= 0:
-        return user.xp
-    Usuario.objects.filter(pk=user.pk).update(xp=F('xp') + cantidad)
-    user.refresh_from_db(fields=['xp'])
-    return user.xp
 
 
 # ----------------- Streak -----------------
@@ -122,12 +83,6 @@ def chequear_y_otorgar_logros(user: Usuario, contexto: dict = None) -> List[str]
         nuevos.append('racha-7')
     if user.streak_current >= 30 and _otorgar_logro(user, 'racha-30'):
         nuevos.append('racha-30')
-
-    info_nivel = nivel_para_xp(user.xp)
-    if info_nivel['level'] >= 5 and _otorgar_logro(user, 'nivel-5'):
-        nuevos.append('nivel-5')
-    if info_nivel['level'] >= 10 and _otorgar_logro(user, 'nivel-10'):
-        nuevos.append('nivel-10')
 
     ultima = contexto.get('ultima_prueba')
     if ultima is not None and ultima.modalidad == 'evaluacion' and ultima.aprobado:

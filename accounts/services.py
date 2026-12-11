@@ -449,21 +449,9 @@ def submit_prueba(prueba: Prueba, respuestas: dict) -> dict:
             defaults={'curso_id': prueba.curso_id, 'completada_en': prueba.completada_en},
         )
 
-    # ---- Gamificación: XP, streak, logros ----
+    # ---- Gamificación: racha y logros (sin XP) ----
     from . import gamification
     user = prueba.estudiante
-
-    xp_ganado = 0
-    if prueba.modalidad == 'evaluacion':
-        xp_ganado = correctas * gamification.XP_POR_CORRECTA_EVALUACION
-        if aprobado:
-            xp_ganado += gamification.XP_BONUS_APROBAR_EVALUACION
-    else:  # practica
-        xp_ganado = correctas * gamification.XP_POR_CORRECTA_PRACTICA
-
-    if xp_ganado:
-        gamification.otorgar_xp(user, xp_ganado, source=f'prueba:{prueba.id}')
-        user.refresh_from_db(fields=['xp'])
 
     gamification.actualizar_streak(user)
     nuevos_logros = gamification.chequear_y_otorgar_logros(user, contexto={'ultima_prueba': prueba})
@@ -474,7 +462,6 @@ def submit_prueba(prueba: Prueba, respuestas: dict) -> dict:
         "total_correctas": correctas,
         "total": total,
         "detalles": detalles,
-        "xp_ganado": xp_ganado,
         "streak_actual": user.streak_current,
         "logros_nuevos": nuevos_logros,
     }
