@@ -15,6 +15,7 @@ Contrato del texto de `Leccion.contenido` (lecciones de lectura). Lo producen el
 | Párrafo | líneas seguidas; una línea en blanco separa | `paragraph {text}`; las líneas se unen con un espacio |
 | Lista | `- `, `* `, `+ ` o `1.` / `1)`; una línea indentada continúa el ítem | `list {ordered, items}`; sin anidar |
 | Figura | `{{figura:F-xxxx}}` en su propia línea | `figura {id}`; se resuelve con el `LeccionRecurso` de esa `clave` |
+| Modelo 3D | `{{modelo:<escena>}}` o `{{modelo:<escena>:<fase>}}` en su propia línea | `modelo {id, fase}`; visor 3D de mecánica (21 escenas, `public/mecanica/visor.html` en la web, `assets/mecanica/visor.html` en la app). escena desconocida: el cliente no muestra nada; fase desconocida: abre en el primer paso. Escena nueva = título en `MODELOS_3D` de la web y de la app |
 | Recuadro | ver abajo | `callout {tipo, titulo, blocks}` |
 | Tabla | ver abajo | `table {titulo, align, header, rows}` |
 | Cita | `> texto`, sin etiqueta | `quote {blocks}` |
