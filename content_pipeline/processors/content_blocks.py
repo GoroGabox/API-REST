@@ -41,6 +41,8 @@ MAX_RECUADROS = 4
 SECCIONES_LECTURA = ("desarrollo", "introduccion", "aplicacion practica", "ejemplo aplicado")
 
 _FIG_RE = re.compile(r"^\{\{\s*figura\s*:\s*([A-Za-z0-9_-]+)\s*\}\}$")
+# Modelo 3D de mecánica: {{modelo:<escena>}} o {{modelo:<escena>:<fase>}}.
+_MODELO_RE = re.compile(r"^\{\{\s*modelo\s*:\s*([a-z0-9-]+)(?:\s*:\s*([a-z0-9-]+))?\s*\}\}$")
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 _HR_RE = re.compile(r"^(?:-{3,}|\*{3,}|_{3,})$")
 _FENCE_RE = re.compile(r"^```")
@@ -100,7 +102,7 @@ def _starts_table(lines: list[str], i: int) -> bool:
 def _starts_block(lines: list[str], i: int) -> bool:
     s = lines[i].strip()
     return bool(
-        not s or _FIG_RE.match(s) or _HEADING_RE.match(s) or _HR_RE.match(s) or _FENCE_RE.match(s)
+        not s or _FIG_RE.match(s) or _MODELO_RE.match(s) or _HEADING_RE.match(s) or _HR_RE.match(s) or _FENCE_RE.match(s)
         or s.startswith(">") or _UL_RE.match(s) or _OL_RE.match(s) or _starts_table(lines, i)
         or (_TABLE_TITLE_RE.match(s) and _starts_table(lines, i + 1))
     )
@@ -111,7 +113,7 @@ def parse_blocks(md: str, *, _en_recuadro: bool = False) -> list[dict[str, Any]]
 
     Bloques: ``heading {level, text}``, ``paragraph {text}``, ``list {ordered, items}``,
     ``callout {tipo, titulo, blocks}``, ``quote {blocks}``, ``table {titulo, align, header, rows}``,
-    ``figura {id}``, ``code {text}``, ``hr``. El texto de línea queda crudo (``**``, ``*``, `` ` ``):
+    ``figura {id}``, ``modelo {id, fase}``, ``code {text}``, ``hr``. El texto de línea queda crudo (``**``, ``*``, `` ` ``):
     cada renderizador lo interpreta con las mismas reglas de línea.
     """
     lines = str(md or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
@@ -131,6 +133,10 @@ def parse_blocks(md: str, *, _en_recuadro: bool = False) -> list[dict[str, Any]]
             continue
         if m := _FIG_RE.match(s):
             blocks.append({"t": "figura", "id": m.group(1)})
+            i += 1
+            continue
+        if m := _MODELO_RE.match(s):
+            blocks.append({"t": "modelo", "id": m.group(1), "fase": m.group(2) or None})
             i += 1
             continue
         if m := _HEADING_RE.match(s):
