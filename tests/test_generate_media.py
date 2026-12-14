@@ -19,15 +19,20 @@ from django.test import TestCase
 from content_pipeline.llm.client import LLMResponse
 from content_pipeline.media.narration import (
     NarrationResult,
+    GuionCache,
+    SeccionesResult,
     audit_script,
+    build_narration_sections,
     build_narration_script_meta,
     has_findings,
     narration_system,
+    secciones_locutables,
     split_sections,
 )
 from content_pipeline.media.storage import S3Storage
 from content_pipeline.media.tts import (
     AzureTTS,
+    ElevenLabsTTS,
     OpenAITTS,
     TTSError,
     _chunk_text,
@@ -88,6 +93,11 @@ class ChunkTextTests(TestCase):
         self.assertTrue(all(len(c) <= 100 for c in chunks))
 
 
+def _res(script: str) -> SeccionesResult:
+    """Resultado del guion por secciones del stub: una sola sección."""
+    return SeccionesResult(script, [{"clave": f"k{abs(hash(script))}", "guion": script, "chars_fuente": 300}])
+
+
 def _guion(base: str, nombre: str) -> str:
     """Guion del stub: distinto por lección (el archivo de audio sale del hash del guion)."""
     return base if nombre == "Lección Uno" else f"{base} Segunda lección."
@@ -99,6 +109,10 @@ class _MediaCase(TestCase):
         self.file = self.tmp / "curso.json"
         self.file.write_text(json.dumps(_course_json()), encoding="utf-8")
         self.media = self.tmp / "audio"
+        # La caché de secciones va al temporal (nunca a out/audio/cache del repo).
+        patcher = patch(MOD + "CACHE_DIR_DEFAULT", str(self.tmp / "cache"))
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def _data(self):
         return json.loads(self.file.read_text(encoding="utf-8"))
@@ -107,8 +121,8 @@ class _MediaCase(TestCase):
         tts = tts or _StubTTS()
         with patch("content_pipeline.llm.client.LLMClient.is_available", lambda: False), \
              patch(MOD + "get_tts_provider", return_value=tts), \
-             patch(MOD + "build_narration_script_meta",
-                   side_effect=lambda contenido, nombre, client, **kw: NarrationResult(_guion(guion, nombre))) as narr:
+             patch(MOD + "build_narration_sections",
+                   side_effect=lambda contenido, nombre, client, **kw: _res(_guion(guion, nombre))) as narr:
             call_command(
                 "generate_media",
                 file=str(self.file),
@@ -159,8 +173,8 @@ class GenerateMediaCommandTests(_MediaCase):
     def test_solo_guion_no_llama_tts(self):
         with patch(MOD + "get_tts_provider") as prov:
             with patch("content_pipeline.llm.client.LLMClient.is_available", lambda: False), \
-                 patch(MOD + "build_narration_script_meta",
-                       return_value=NarrationResult("Guion de prueba locutado.")):
+                 patch(MOD + "build_narration_sections",
+                       return_value=_res("Guion de prueba locutado.")):
                 call_command("generate_media", file=str(self.file), solo_guion=True,
                              stdout=StringIO(), stderr=StringIO())
             prov.assert_not_called()
@@ -504,3 +518,137 @@ class S3StorageTests(TestCase):
                 raise _NotFound()
 
         self.assertFalse(self._storage(_Client()).exists("x.mp3"))
+
+
+class ElevenLabsV4Tests(TestCase):
+    def _tts(self, **ajustes):
+        return ElevenLabsTTS(api_key="k", voice_id="voz", model="eleven_v4", ajustes=ajustes)
+
+    def test_payload_y_url_de_v4(self):
+        calls = []
+
+        class _Resp:
+            status_code = 200
+            content = b"MP3"
+
+        def fake_post(url, json=None, headers=None, timeout=None):
+            calls.append((url, json))
+            return _Resp()
+
+        tts = self._tts(stability=0.3, seed=7, normalizacion="on", etiqueta="[tono sereno]")
+        with patch("requests.post", fake_post):
+            tts.synthesize("Primera frase. " * 10, previous_text="sección anterior", next_text="sección siguiente")
+        url, payload = calls[0]
+        self.assertTrue(url.endswith("/voz?output_format=mp3_44100_128"))
+        self.assertEqual(payload["model_id"], "eleven_v4")
+        self.assertEqual(payload["voice_settings"], {"stability": 0.3, "similarity_boost": 0.75})
+        self.assertEqual((payload["language_code"], payload["apply_text_normalization"], payload["seed"]),
+                         ("es", "on", 7))
+        self.assertTrue(payload["text"].startswith("[tono sereno] Primera frase."))
+        self.assertEqual((payload["previous_text"], payload["next_text"]), ("sección anterior", "sección siguiente"))
+        self.assertNotIn("style", payload["voice_settings"])
+
+    def test_sin_language_code(self):
+        self.assertNotIn("language_code", self._tts(language="no").payload("Hola."))
+
+    def test_firma_cambia_el_archivo(self):
+        base, otra = self._tts(), self._tts(stability=0.7)
+        self.assertNotEqual(base.firma, otra.firma)
+        self.assertNotEqual(audio_hash("Guion.", base), audio_hash("Guion.", otra))
+        self.assertEqual(audio_hash("Guion.", base), audio_hash("Guion.", self._tts()))
+
+
+class SeccionesTests(TestCase):
+    def test_secciones_estables_y_sin_marcadores(self):
+        relleno = "Texto de la sección con contenido suficiente para no unirse. " * 8
+        contenido = (f"# Lección\n\n## Objetivo\n\n{relleno}\n\n{{{{modelo:motor:2}}}}\n\n"
+                     f"## Desarrollo\n\n{{{{figura:F-1}}}}\n\n{relleno}\n\n### Detalle\n\nCorto.")
+        secciones = secciones_locutables(contenido)
+        self.assertEqual(secciones, secciones_locutables(contenido))
+        self.assertEqual(len(secciones), 2)                   # «# Lección» y «### Detalle» se unen
+        self.assertTrue(secciones[0].startswith("# Lección"))
+        self.assertTrue(secciones[1].rstrip().endswith("Corto."))
+        self.assertFalse(any("{{" in s for s in secciones))
+
+    def test_cache_compartida_entre_cursos(self):
+        class _Client:
+            llamadas = 0
+
+            def complete_meta(self, **kw):
+                _Client.llamadas += 1
+                return LLMResponse(text=f"guion {_Client.llamadas}", stop_reason="end_turn")
+
+        relleno = "Contenido común de la sección que se repite entre licencias. " * 8
+        a2 = f"# L\n\n## Objetivo\n\nLicencia A2. {relleno}\n\n## Desarrollo\n\n{relleno}"
+        a3 = f"# L\n\n## Objetivo\n\nLicencia A3. {relleno}\n\n## Desarrollo\n\n{relleno}"
+        cache = GuionCache(Path(tempfile.mkdtemp()) / "guiones.json")
+        r2 = build_narration_sections(a2, nombre="L", client=_Client(), tratamiento="usted", cache=cache)
+        r3 = build_narration_sections(a3, nombre="L", client=_Client(), tratamiento="usted", cache=cache)
+        self.assertEqual((r2.nuevas, r3.nuevas), (2, 1))       # el Desarrollo de A3 sale de la caché
+        self.assertEqual(r2.secciones[1]["guion"], r3.secciones[1]["guion"])
+        # Otro tratamiento = otra clave.
+        r4 = build_narration_sections(a3, nombre="L", client=_Client(), tratamiento="tu", cache=cache)
+        self.assertEqual(r4.nuevas, 2)
+        # La caché persiste en disco.
+        self.assertEqual(len(GuionCache(cache.path).datos), 5)
+
+    def test_primera_seccion_puede_presentar_y_las_demas_no(self):
+        class _Client:
+            users = []
+
+            def complete_meta(self, **kw):
+                _Client.users.append(kw["user"])
+                return LLMResponse(text="g", stop_reason="end_turn")
+
+        relleno = "Contenido de la sección para que tenga largo suficiente. " * 9
+        build_narration_sections(f"# L\n\n## Uno\n\n{relleno}\n\n## Dos\n\n{relleno}", nombre="L", client=_Client())
+        self.assertIn("PRIMERA sección", _Client.users[0])
+        self.assertIn("no saludes", _Client.users[1])
+
+
+class AudioPorSeccionesTests(_MediaCase):
+    def _run_secciones(self, data, tts):
+        self.file.write_text(json.dumps(data), encoding="utf-8")
+        with patch(MOD + "get_tts_provider", return_value=tts):
+            call_command("generate_media", file=str(self.file), solo_audio=True, media_dir=str(self.media),
+                         base_url="http://test/a/", stdout=StringIO(), stderr=StringIO())
+        return self._data()
+
+    def _con_secciones(self, guiones):
+        data = self._data()
+        uno = data["lessons"][0]
+        uno["transcripcion"] = "\n\n".join(guiones)
+        uno["audio_meta"] = {"secciones": [{"clave": f"k{i}", "guion": g} for i, g in enumerate(guiones)]}
+        return data
+
+    def test_sintetiza_por_seccion_y_reutiliza(self):
+        tts = _StubTTS()
+        self._run_secciones(self._con_secciones(["Sección común.", "Parte A2."]), tts)
+        self.assertEqual(tts.calls, 2)
+        # Otro curso (otro JSON) con una sección igual: solo sintetiza la distinta.
+        tts2 = _StubTTS()
+        data = self._run_secciones(self._con_secciones(["Sección común.", "Parte A3."]), tts2)
+        self.assertEqual(tts2.calls, 1)
+        uno = data["lessons"][0]
+        self.assertTrue(uno["url_audio"].endswith(".mp3"))
+        self.assertEqual(len(list((self.tmp / "cache" / "mp3").glob("*.mp3"))), 3)
+
+    def test_guion_editado_a_mano_se_sintetiza_entero(self):
+        data = self._con_secciones(["Sección uno.", "Sección dos."])
+        data["lessons"][0]["transcripcion"] = "Guion corregido a mano."
+        tts = _StubTTS()
+        self._run_secciones(data, tts)
+        self.assertEqual(tts.calls, 1)
+
+    def test_velocidad_fuera_de_rango_se_marca(self):
+        frame = bytes([0xFF, 0xFB, 0x90, 0x00])
+
+        class _Lenta(_StubTTS):
+            def synthesize(self, text):
+                self.calls += 1
+                return frame + b"\x00" * (16000 * 60 - 4)      # 60 s para un guion de ~25 caracteres
+
+        data = self._run_secciones(self._con_secciones(["Un guion muy corto aquí."]), _Lenta())
+        meta = data["lessons"][0]["audio_meta"]
+        self.assertTrue(meta["audio_sospechoso"])
+        self.assertEqual(data["auditoria_audio"]["audio_sospechoso"][0]["leccion"], "Lección Uno")

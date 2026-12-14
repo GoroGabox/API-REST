@@ -347,19 +347,31 @@ python manage.py clasificar_ejercicios --aplicar out/ejercicios/clasif_b.json --
 python manage.py clasificar_ejercicios --curso B --lecciones --course-json out/b_pub_v4.json --out out/b_pub_v5.json
 ```
 
-Flujo vivo — audio de lecciones (JSON del curso → guion → TTS → storage). Es un paso estándar de todo curso, **tras `publish_media` y antes de `import_course`** (o después, con `--solo-audio`). `generate_media` no toca la BD; guarda el JSON **tras cada lección** (re-correr retoma donde quedó y no rehace guiones vigentes ni audios ya enlazados salvo `--rehacer-guion` / `--overwrite`):
+Flujo vivo — audio de lecciones (**BD → JSON → revisión → guion → revisión → muestreo → TTS → control → BD**). Proveedor elegido: **ElevenLabs `eleven_v4`**. El texto vigente vive en la **BD** (las lecciones «Cómo funciona…» y los recuadros de mecánica se integraron directo, no están en los JSON de `out/`), así que el audio parte de un export de la BD de **prod**. `generate_media` no toca la BD; guarda el JSON **tras cada lección** (re-correr retoma donde quedó y no rehace guiones vigentes ni audios ya enlazados salvo `--rehacer-guion` / `--overwrite`):
 ```powershell
-# 0 — Cuánto falta y cuánto cuesta (guiones, audios y caracteres pendientes; USD aprox.). No escribe.
-python manage.py generate_media --file out/c/c_pub.json --solo-estimar --provider elevenlabs
-# 1 — Guiones (Haiku, barato, sin TTS): `transcripcion` + `audio_meta` por lección
-#   (auditoría REPORTE: cifras_nuevas vs la lección, truncado con reintento a 8k tokens, ratio_largo/corto)
-#   + resumen top-level `auditoria_audio`. Revisar a mano las lecciones con hallazgos y 2-3 al azar.
-python manage.py generate_media --file out/c/c_pub.json --out out/c/c_audio.json --solo-guion
-# 2 — TTS solo sobre guiones vigentes (--estricto salta los que tienen hallazgos). Probar voz con --limit 1.
-python manage.py generate_media --file out/c/c_audio.json --solo-audio --provider elevenlabs --storage s3 --estricto
-# 3 — Llevar SOLO el audio a un curso ya importado (transcripción + recurso narración; no toca nada más)
-python manage.py import_course --file out/c/c_audio.json --solo-audio --dry-run
+# 0 — Export desde la BD (solo lectura; contra prod con DATABASE_URL=$DATABASE_PUBLIC_URL). --previo hereda anexo y guiones.
+python manage.py exportar_lecciones --curso A2 --out out/audio/a2/a2_bd.json --previo out/prof/A2/a2_senales_r2.json
+# 1 — Revisar el texto (reglas sin IA; --llm = ortografía con Haiku) → hoja HTML → aprobacion_texto.json → corregir en la BD
+python manage.py revisar_lecciones --file out/audio/a2/a2_bd.json --out out/audio/a2/revision [--llm]
+python manage.py corregir_lecciones --aprobacion out/audio/a2/revision/aprobacion_texto.json --dry-run
+# 2 — Guiones por sección (Haiku) con caché compartida entre cursos; luego revisarlos (tono, tratamiento, cifras faltantes…)
+python manage.py generate_media --file out/audio/a2/a2_bd.json --out out/audio/a2/a2_audio.json --solo-guion
+python manage.py revisar_guiones --file out/audio/a2/a2_audio.json --out out/audio/a2/revision [--llm]
+# 3 — Muestreo de voz a ciegas (casting y ajustes) → fijar voz y ajustes en .env
+python manage.py muestras_voz --voces "Ana=<id>,Luis=<id>" --fragmento "out/audio/b/b_audio.json::Velocidad" --out out/audio/muestras/casting
+python manage.py muestras_voz --out out/audio/muestras/casting --resultado calificaciones.json
+# 4 — Cuánto falta (caracteres ÚNICOS: lo que ya está en la caché no se cobra) y síntesis
+python manage.py generate_media --file out/audio/a2/a2_audio.json --solo-estimar --provider elevenlabs
+python manage.py generate_media --file out/audio/a2/a2_audio.json --solo-audio --provider elevenlabs --storage s3 --estricto
+# 5 — Control (velocidad; escuchar 30 s al inicio y 30 s al azar en el 10 % de las lecciones) y publicar SOLO el audio
+python manage.py revisar_guiones --file out/audio/a2/a2_audio.json --out out/audio/a2/revision
+python manage.py import_course --file out/audio/a2/a2_audio.json --solo-audio --dry-run
 ```
+- **Por sección con caché** (`narration.secciones_locutables`, `build_narration_sections`, `GuionCache`): la lección se parte en `#`/`##`/`###` (las de < 400 caracteres se unen hacia adelante, las de > 7.000 por párrafos); clave = texto + lección + si es la primera + tratamiento + `VERSION_PROMPT`. Caché en `--cache-dir` (def. `out/audio/cache`: `guiones.json` + `mp3/<hash>.mp3`). A2–A5 repiten casi todo: texto único 1,24M de 1,82M caracteres (68 %). El mp3 de la lección es la unión de los de sus secciones; si `transcripcion` se editó a mano (ya no es la unión de `audio_meta.secciones`), se sintetiza entera. ElevenLabs recibe la sección vecina como `previous_text`/`next_text`.
+- **Prompt** (`VERSION_PROMPT` = 2): bloque de tono (instructor de conducción chileno, cercano y sereno; frases de largo medio; sin muletillas; sin referencias visuales; tablas como frases; recuadros con su rótulo hablado). Subir la versión deja obsoletos los guiones de la pipeline (`audio_meta.version_prompt`) e invalida la caché; los escritos a mano (sin `hash_contenido`) se respetan.
+- **v4** (`ElevenLabsTTS`, ajustes por env `ELEVENLABS_*` o `ajustes=`): `stability`, `similarity`, `language_code` (`es`), `apply_text_normalization`, `output_format` (query), `seed`, `max_chars` (3.500) y una etiqueta de entrega opcional (`ELEVENLABS_ETIQUETA`; v4 a veces la lee en voz alta: probar en el muestreo). v4 ignora *style*/*speed* y no acepta SSML. `firma` (modelo + ajustes) entra al hash del archivo.
+- **Control del audio**: `audio_meta.velocidad_cps` (caracteres/segundo); fuera de 11–19 ⇒ `audio_sospechoso` (lista en `auditoria_audio.audio_sospechoso`): escuchar, y rehacer con `--overwrite` si hay corte o repetición.
+- **No re-importar JSON completos viejos sobre prod**: pisarían los recuadros de mecánica. El import seguro protege el audio, no el texto.
 - **Nombre por contenido**: `{codigo}/{sha1(guion|proveedor|voz|modelo)[:16]}.mp3` (`tts.audio_filename`). Re-correr no re-sintetiza; otro guion o voz = otro archivo (la prueba con OpenAI y el definitivo con ElevenLabs conviven).
 - **Guion obsoleto**: `audio_meta.hash_contenido` = huella del texto de la lección (`narration.content_hash`). Si el texto cambió (corrección posterior), el guion se rehace solo para esa lección; `--solo-audio` no sintetiza un guion obsoleto. `auditoria_audio.obsoletas` los lista.
 - **Tratamiento** (`--tratamiento tu|usted`, por defecto `manifest.curso.tratamiento` o «tú»): el guion trata al estudiante como la lección. Los cursos profesionales (A2–A5, `build_curso_material`) llevan `tratamiento: usted`. Queda en `audio_meta.tratamiento` (sin el campo = «tú»); si cambia, el guion queda obsoleto y se rehace. `presentacion_curso --audio` usa el `tratamiento` del front matter.

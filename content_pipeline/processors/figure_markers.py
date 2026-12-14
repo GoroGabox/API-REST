@@ -18,6 +18,8 @@ import re
 from typing import Any
 
 MARKER_RE = re.compile(r"\{\{\s*figura\s*:\s*([A-Za-z0-9_-]+)\s*\}\}")
+# Visor 3D de las lecciones de mecánica: ``{{modelo:<escena>[:<fase>]}}`` (solo clientes).
+MODELO_RE = re.compile(r"\{\{\s*modelo\s*:[^}]*\}\}")
 
 
 def marker(fid: str) -> str:
@@ -117,4 +119,5 @@ def strip_markers(text: str, figuras: list[dict[str, Any]] | None = None, *, mod
         out = MARKER_RE.sub(lambda m: f"[Figura: {pies.get(m.group(1)) or 'sin pie'}]", str(text or ""))
     else:
         out = MARKER_RE.sub("", str(text or ""))
+    out = MODELO_RE.sub("", out)        # el visor 3D no se locuta ni se audita
     return re.sub(r"\n{3,}", "\n\n", out)

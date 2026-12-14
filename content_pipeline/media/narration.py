@@ -37,6 +37,17 @@ Reglas:
 - Cubre TODO el contenido de la lección, sin resumir ni omitir ideas.
 - NO agregues información nueva ni inventes datos: solo reformula lo que ya está.
 - Devuelve ÚNICAMENTE el guion, sin comentarios ni marcas.
+
+Tono:
+- Eres un instructor de conducción chileno: cercano, sereno y claro. Ni publicitario,
+  ni dramático, ni infantil; sin exclamaciones de entusiasmo.
+- Frases de largo medio (idealmente menos de 30 palabras), una idea por frase.
+- Sin muletillas ni fórmulas repetidas («¡Muy bien!», «Como ya sabes», «Recuerda que» en cada párrafo).
+- No remitas a lo visual: nada de «como ves en la imagen», «en la tabla siguiente», «observa el
+  modelo» o «gira el modelo»; si el texto lo hace, di la información sin la referencia.
+- Las tablas se leen como frases completas, fila por fila.
+- Los recuadros se introducen con su rótulo dicho de forma natural («Importante:», «Dato:»,
+  «Atención:», «Consejo:», «Norma:») y luego su contenido.
 """
 
 # Trato al estudiante: el de la lección. Los cursos profesionales (A2-A5) tratan de
@@ -81,6 +92,29 @@ ya comenzó: no saludes, no presentes la lección ni la resumas desde el inicio;
 continúa con naturalidad desde este tramo.
 """
 TRAMO_MAX_CHARS = 7000
+
+# Versión del prompt del guion: subirla invalida la caché de guiones por sección y deja
+# obsoletos los guiones generados con una versión anterior (``audio_meta.version_prompt``).
+# v2 (2026-12-14): bloque de tono + guion por secciones.
+VERSION_PROMPT = 2
+
+# Guion por SECCIONES (``##``/``###``) con caché compartida entre cursos: A2-A5 repiten casi
+# todas sus secciones, así que una sección igual se redacta y se sintetiza una sola vez.
+SECCION_MIN_CHARS = 400
+NARRATION_SECCION_USER = """\
+Lección: {nombre}
+{posicion}
+
+Contenido de esta sección (Markdown):
+---
+{contenido}
+---
+Devuelve el guion locutado de esta sección.
+"""
+POSICION_PRIMERA = ("Es la PRIMERA sección de la lección: puedes abrir presentando el tema en una "
+                    "frase breve, sin saludos largos.")
+POSICION_SIGUIENTE = ("Es una sección intermedia de una lección cuyo guion ya comenzó: no saludes, no "
+                      "presentes la lección ni la resumas; empieza directo con el contenido.")
 
 # Tokens de salida: una lección ronda 7-8k chars (~2.5k tokens). Si se trunca,
 # se reintenta una vez con el tope mayor.
@@ -143,6 +177,148 @@ def split_sections(contenido: str, max_chars: int = TRAMO_MAX_CHARS) -> list[str
         else:
             tramos.append(pieza)
     return tramos
+
+
+def secciones_locutables(contenido: str, max_chars: int = TRAMO_MAX_CHARS) -> list[str]:
+    """Texto de la lección (sin marcadores ni sintaxis de componentes) partido en secciones.
+
+    Corta en los encabezados ``#``/``##``/``###``; une hacia adelante las secciones de menos
+    de ``SECCION_MIN_CHARS`` (un título suelto va con su contenido) y parte por párrafos las
+    que exceden ``max_chars``. Determinista: el mismo texto da las mismas secciones, base
+    de la caché por sección.
+    """
+    texto = strip_markers(contenido if isinstance(contenido, str) else "").strip()
+    if not texto:
+        return []
+    partes = [p.strip() for p in re.split(r"(?m)^(?=#{1,3}\s)", texto) if p.strip()]
+    unidas: list[str] = []
+    pendiente = ""
+    for parte in partes:
+        actual = f"{pendiente}\n\n{parte}" if pendiente else parte
+        if len(strip_markdown(actual)) < SECCION_MIN_CHARS:
+            pendiente = actual
+            continue
+        unidas.append(actual)
+        pendiente = ""
+    if pendiente:
+        if unidas:
+            unidas[-1] = f"{unidas[-1]}\n\n{pendiente}"
+        else:
+            unidas.append(pendiente)
+    secciones: list[str] = []
+    for sec in unidas:
+        if len(sec) <= max_chars:
+            secciones.append(sec)
+            continue
+        actual = ""
+        for parrafo in re.split(r"\n{2,}", sec):
+            if actual and len(actual) + len(parrafo) + 2 > max_chars:
+                secciones.append(actual)
+                actual = parrafo
+            else:
+                actual = f"{actual}\n\n{parrafo}" if actual else parrafo
+        if actual:
+            secciones.append(actual)
+    return secciones
+
+
+def clave_seccion(texto: str, *, nombre: str, primera: bool, tratamiento: str | None) -> str:
+    """Clave de caché de una sección: texto + lección + posición + trato + versión del prompt."""
+    base = "|".join([str(VERSION_PROMPT), normalizar_tratamiento(tratamiento), nombre.strip(),
+                     "1" if primera else "n", texto.strip()])
+    return hashlib.sha1(base.encode("utf-8")).hexdigest()[:20]
+
+
+class GuionCache:
+    """Caché JSON de guiones por sección (``{clave: {guion, truncado, modelo}}``).
+
+    Se comparte entre cursos (A2-A5); se guarda tras cada sección nueva.
+    """
+
+    def __init__(self, path=None):
+        from pathlib import Path
+        import json
+
+        self.path = Path(path) if path else None
+        self.datos: dict = {}
+        if self.path and self.path.exists():
+            self.datos = json.loads(self.path.read_text(encoding="utf-8") or "{}")
+
+    def get(self, clave: str) -> dict | None:
+        return self.datos.get(clave)
+
+    def put(self, clave: str, valor: dict) -> None:
+        import json
+
+        self.datos[clave] = valor
+        if self.path:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.datos, ensure_ascii=False, indent=1), encoding="utf-8")
+            tmp.replace(self.path)
+
+
+@dataclass
+class SeccionesResult:
+    script: str
+    secciones: list
+    truncado: bool = False
+    nuevas: int = 0          # secciones redactadas en esta llamada (el resto vino de la caché)
+
+
+def build_narration_sections(
+    contenido: str,
+    *,
+    nombre: str,
+    client: LLMClient | None = None,
+    model: str | None = None,
+    tratamiento: str | None = None,
+    cache: GuionCache | None = None,
+) -> SeccionesResult:
+    """Guion por secciones (con caché). ``secciones`` = ``[{clave, guion, chars_fuente}]``.
+
+    El guion de la lección es la unión de las secciones con una línea en blanco. Sin IA,
+    cada sección es su Markdown limpio (no se cachea).
+    """
+    secciones = secciones_locutables(contenido)
+    if not secciones:
+        return SeccionesResult("", [])
+    sin_ia = client is None and not LLMClient.is_available()
+    if not sin_ia:
+        client = client or LLMClient()
+    salida: list[dict] = []
+    truncado = False
+    nuevas = 0
+    for k, texto in enumerate(secciones):
+        primera = k == 0
+        clave = clave_seccion(texto, nombre=nombre, primera=primera, tratamiento=tratamiento)
+        fuente = len(strip_markdown(texto))
+        if sin_ia:
+            salida.append({"clave": clave, "guion": strip_markdown(texto), "chars_fuente": fuente})
+            continue
+        guardado = cache.get(clave) if cache else None
+        if guardado and guardado.get("guion"):
+            salida.append({"clave": clave, "guion": guardado["guion"], "chars_fuente": fuente})
+            truncado = truncado or bool(guardado.get("truncado"))
+            continue
+        user = NARRATION_SECCION_USER.format(
+            nombre=nombre, posicion=POSICION_PRIMERA if primera else POSICION_SIGUIENTE, contenido=texto)
+        resp = None
+        for max_tokens in (MAX_TOKENS, MAX_TOKENS_RETRY):
+            resp = client.complete_meta(
+                system=narration_system(tratamiento), user=user, max_tokens=max_tokens,
+                model=model or draft_model(), temperature=0.3,
+            )
+            if not resp.truncated:
+                break
+        guion = resp.text.strip()
+        nuevas += 1
+        truncado = truncado or resp.truncated
+        if cache and guion:
+            cache.put(clave, {"guion": guion, "truncado": bool(resp.truncated), "modelo": model or draft_model()})
+        salida.append({"clave": clave, "guion": guion, "chars_fuente": fuente})
+    script = "\n\n".join(s["guion"] for s in salida if s["guion"])
+    return SeccionesResult(script, salida, truncado=truncado, nuevas=nuevas)
 
 
 def build_narration_script_meta(

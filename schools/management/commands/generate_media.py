@@ -19,6 +19,12 @@ lección: si algo falla a mitad, re-correr retoma donde quedó.
   texto cambió (corrección posterior), el guion queda obsoleto y se rehace.
 - Las lecciones ``anexo`` (solo figuras) y las de texto muy corto no se locutan.
 - ``--solo-estimar`` imprime lo pendiente (guiones, caracteres y USD aprox.) sin escribir.
+- Guion y audio van por SECCIÓN (``##``/``###``) con caché compartida entre cursos
+  (``--cache-dir``, def. ``out/audio/cache``: ``guiones.json`` + ``mp3/<hash>.mp3``): una
+  sección igual en A2 y A3 se redacta y se sintetiza una vez. Si se edita ``transcripcion``
+  a mano, el audio de esa lección se sintetiza entero (ya no calza con sus secciones).
+- Control del audio: velocidad (caracteres/segundo) fuera de 11-19 ⇒ ``audio_sospechoso``
+  (corte, repetición o texto inventado por la voz).
 """
 from __future__ import annotations
 
@@ -31,7 +37,11 @@ from content_pipeline.llm.client import LLMClient, draft_model
 from content_pipeline.media.narration import (
     audit_script,
     TRATAMIENTO_DEFAULT,
-    build_narration_script_meta,
+    VERSION_PROMPT,
+    GuionCache,
+    build_narration_sections,
+    clave_seccion,
+    secciones_locutables,
     normalizar_tratamiento,
     content_hash,
     has_findings,
@@ -50,6 +60,25 @@ from content_pipeline.media.tts import (
 
 # Texto locutable mínimo: por debajo (portadas, anexos de figuras) no se narra.
 MIN_CHARS_LOCUTABLE = 200
+# Velocidad normal de la voz en español (caracteres del guion por segundo de audio).
+VELOCIDAD_MIN_CPS = 11
+VELOCIDAD_MAX_CPS = 19
+CACHE_DIR_DEFAULT = "out/audio/cache"
+
+
+def _secciones_vigentes(script: str, meta: dict) -> list[dict] | None:
+    """Secciones del guion si su unión es el guion actual (no editado a mano)."""
+    secciones = meta.get("secciones") if isinstance(meta.get("secciones"), list) else None
+    if not secciones or not all(isinstance(x, dict) and x.get("guion") for x in secciones):
+        return None
+    return secciones if "\n\n".join(x["guion"] for x in secciones).strip() == script.strip() else None
+
+
+def _velocidad(script: str, duracion: int | None) -> tuple[float | None, bool]:
+    if not duracion:
+        return None, False
+    cps = round(len(script) / duracion, 1)
+    return cps, not (VELOCIDAD_MIN_CPS <= cps <= VELOCIDAD_MAX_CPS)
 
 
 def _audio_actual(lesson: dict) -> dict | None:
@@ -77,6 +106,10 @@ def _guion_obsoleto(lesson: dict, tratamiento: str | None = None) -> bool:
     previo = meta.get("hash_contenido")
     if previo and previo != content_hash(lesson.get("contenido")):
         return True
+    # Guion de la pipeline con un prompt anterior (sin el campo = v1). Uno escrito a mano
+    # (sin hash_contenido) se respeta.
+    if previo and int(meta.get("version_prompt") or 1) != VERSION_PROMPT:
+        return True
     # Guiones previos al campo se redactaron en «tú».
     return bool(tratamiento) and meta.get("tratamiento", TRATAMIENTO_DEFAULT) != tratamiento
 
@@ -96,6 +129,11 @@ def _resumen_auditoria(lessons: list[dict], omitidas: list[dict], tratamiento: s
         "omitidas": omitidas,
         "con_audio": sum(1 for l in lessons if _audio_actual(l)),
         "duracion_total_seg": sum(int(m.get("duracion_seg") or 0) for m in metas),
+        "audio_sospechoso": [
+            {"leccion": l.get("nombre"), "velocidad_cps": l["audio_meta"].get("velocidad_cps")}
+            for l in lessons
+            if isinstance(l.get("audio_meta"), dict) and l["audio_meta"].get("audio_sospechoso")
+        ],
     }
 
 
@@ -145,6 +183,9 @@ class Command(BaseCommand):
                             help="[local] Prefijo URL de url_audio (default: http://127.0.0.1:8000/media/course_audio/).")
         parser.add_argument("--limit", type=int, default=None, help="Solo las primeras N lecciones (para probar).")
         parser.add_argument("--overwrite", action="store_true", help="Regenera el audio aunque ya exista.")
+        parser.add_argument("--cache-dir", default=CACHE_DIR_DEFAULT,
+                            help=f"Caché de guiones y audios por sección, compartida entre cursos "
+                                 f"(default: {CACHE_DIR_DEFAULT}).")
 
     # ------------------------------------------------------------------
     def _proveedor(self, opts, *, requerido: bool):
@@ -159,32 +200,88 @@ class Command(BaseCommand):
         return provider
 
     def _estimar(self, objetivo, provider, opts) -> None:
-        """Imprime guiones y audios pendientes, caracteres de TTS y USD aproximados."""
-        guiones = chars = audios = 0
+        """Imprime guiones y audios pendientes, caracteres de TTS ÚNICOS y USD aproximados.
+
+        Cuenta por sección: lo que ya está en la caché (de este u otro curso) o se repite
+        dentro de la corrida no se cobra dos veces.
+        """
+        guiones = audios = chars = 0
+        vistas: set[str] = set()
+        mp3_dir = Path(opts["cache_dir"]) / "mp3"
+
+        def pendiente(guion: str, fuente_chars: int) -> int:
+            if provider is not None:
+                h = audio_hash(guion, provider)
+                if h in vistas or (not opts["overwrite"] and (mp3_dir / f"{h}.mp3").exists()):
+                    return 0
+                vistas.add(h)
+            return fuente_chars
+
         for _, lesson in objetivo:
             script = (lesson.get("transcripcion") or "").strip()
+            meta = lesson.get("audio_meta") if isinstance(lesson.get("audio_meta"), dict) else {}
             rehacer = not script or opts["rehacer_guion"] or _guion_obsoleto(lesson, self._tratamiento)
             if rehacer:
                 if opts["solo_audio"]:
                     continue                   # --solo-audio no redacta: no se sintetiza
                 guiones += 1
-                script = strip_markdown(lesson.get("contenido") or "")
-            elif not opts["overwrite"]:
+                nombre = lesson.get("nombre", "")
+                total = 0
+                for k, texto in enumerate(secciones_locutables(lesson.get("contenido") or "")):
+                    clave = clave_seccion(texto, nombre=nombre, primera=k == 0, tratamiento=self._tratamiento)
+                    guardado = self._cache.get(clave) if not opts["rehacer_guion"] else None
+                    guion = guardado["guion"] if guardado else f"[pendiente]{clave}"
+                    total += pendiente(guion, len(guardado["guion"]) if guardado else len(strip_markdown(texto)))
+                if total:
+                    audios += 1
+                    chars += total
+                continue
+            if not opts["overwrite"] and provider is not None:
                 actual = _audio_actual(lesson)
-                if actual and provider is None:
-                    continue
                 if actual and (actual.get("meta") or {}).get("archivo") == audio_filename(
                         self._codigo, script, provider):
                     continue
-            audios += 1
-            chars += len(script)
-        linea = f"Pendiente: {guiones} guiones · {audios} audios · ~{chars:,} caracteres de TTS"
+            secciones = _secciones_vigentes(script, meta)
+            total = (sum(pendiente(x["guion"], len(x["guion"])) for x in secciones) if secciones
+                     else pendiente(script, len(script)))
+            if total:
+                audios += 1
+                chars += total
+        linea = f"Pendiente: {guiones} guiones · {audios} audios · ~{chars:,} caracteres de TTS (únicos)"
         nombre = provider.name if provider is not None else (opts["provider"] or "")
         precio = usd_por_1k(nombre) if nombre else None
         if precio is not None:
             linea += (f" · ~US${chars / 1000 * precio:,.2f} con {nombre} "
                       f"(US${precio}/1k car.; ajustable con TTS_USD_1K_{nombre.upper()})")
         self.stdout.write(linea)
+
+    def _sintetizar(self, provider, texto: str, previo: str = "", siguiente: str = "") -> bytes:
+        if getattr(provider, "acepta_contexto", False):
+            return provider.synthesize(texto, previous_text=previo, next_text=siguiente)
+        return provider.synthesize(texto)
+
+    def _audio_por_secciones(self, provider, secciones: list[dict], overwrite: bool) -> tuple[bytes, int, int]:
+        """MP3 de la lección uniendo el de cada sección (de la caché o sintetizado).
+
+        Devuelve ``(audio, secciones_sintetizadas, caracteres_sintetizados)``.
+        """
+        mp3_dir = Path(self._cache_dir) / "mp3"
+        mp3_dir.mkdir(parents=True, exist_ok=True)
+        partes: list[bytes] = []
+        nuevas = chars = 0
+        for k, sec in enumerate(secciones):
+            ruta = mp3_dir / f"{audio_hash(sec['guion'], provider)}.mp3"
+            if ruta.exists() and not overwrite:
+                partes.append(ruta.read_bytes())
+                continue
+            previo = secciones[k - 1]["guion"] if k > 0 else ""
+            siguiente = secciones[k + 1]["guion"] if k + 1 < len(secciones) else ""
+            audio = self._sintetizar(provider, sec["guion"], previo, siguiente)
+            ruta.write_bytes(audio)
+            partes.append(audio)
+            nuevas += 1
+            chars += len(sec["guion"])
+        return b"".join(partes), nuevas, chars
 
     # ------------------------------------------------------------------
     def handle(self, *args, **opts):
@@ -203,6 +300,8 @@ class Command(BaseCommand):
             self._tratamiento = normalizar_tratamiento(opts.get("tratamiento") or curso_meta.get("tratamiento"))
         except ValueError as exc:
             raise CommandError(str(exc)) from exc
+        self._cache_dir = opts["cache_dir"]
+        self._cache = GuionCache(Path(self._cache_dir) / "guiones.json")
         lessons = data["lessons"]
         omitidas_info: list[dict] = []
         objetivo = []
@@ -271,10 +370,15 @@ class Command(BaseCommand):
             if hacer_guion and (not script or opts["rehacer_guion"] or obsoleto):
                 motivo = " (cambió el texto o el tratamiento)" if obsoleto else ""
                 self.stdout.write(f"  [{index}] {nombre} — redactando guion{motivo}…")
-                res = build_narration_script_meta(
+                res = build_narration_sections(
                     lesson.get("contenido", ""), nombre=nombre, client=narration_client,
                     tratamiento=self._tratamiento,
+                    cache=None if opts["rehacer_guion"] else self._cache,
                 )
+                if opts["rehacer_guion"] and res.secciones:
+                    for sec in res.secciones:       # la versión nueva reemplaza la de la caché
+                        self._cache.put(sec["clave"], {"guion": sec["guion"], "truncado": res.truncado,
+                                                       "modelo": draft_model()})
                 script = res.script
                 if not script:
                     self.stderr.write("      sin contenido locutable, omito.")
@@ -282,7 +386,9 @@ class Command(BaseCommand):
                     continue
                 # Guion nuevo: la meta de audio previa ya no aplica.
                 meta = {**audit_script(script, lesson.get("contenido", ""), truncado=res.truncado),
-                        "hash_contenido": hash_c, "tratamiento": self._tratamiento}
+                        "hash_contenido": hash_c, "tratamiento": self._tratamiento,
+                        "version_prompt": VERSION_PROMPT, "secciones": res.secciones,
+                        "secciones_de_cache": len(res.secciones) - res.nuevas}
                 lesson["transcripcion"] = script
                 lesson["audio_meta"] = meta
                 obsoleto = False
@@ -295,7 +401,7 @@ class Command(BaseCommand):
                 _guardar()
             elif script and not meta.get("hash_contenido"):
                 # Guion previo a la huella (o escrito a mano): se asume vigente.
-                meta = {**meta, "hash_contenido": hash_c}
+                meta = {**meta, "hash_contenido": hash_c, "version_prompt": VERSION_PROMPT}
                 lesson["audio_meta"] = meta
 
             if not hacer_audio:
@@ -327,8 +433,14 @@ class Command(BaseCommand):
                     url = storage.url(fname)
                     enlazados += 1
                 else:
-                    self.stdout.write(f"  [{index}] {nombre} — sintetizando ({len(script):,} chars)…")
-                    audio = provider.synthesize(script)
+                    secciones = _secciones_vigentes(script, meta)
+                    if secciones:
+                        audio, nuevas, chars = self._audio_por_secciones(provider, secciones, opts["overwrite"])
+                        self.stdout.write(f"  [{index}] {nombre} — {len(secciones)} secciones "
+                                          f"({nuevas} sintetizadas, {chars:,} chars; el resto de la caché)")
+                    else:
+                        self.stdout.write(f"  [{index}] {nombre} — sintetizando ({len(script):,} chars)…")
+                        audio = self._sintetizar(provider, script)
                     url = storage.save(fname, audio)
                     duracion = mp3_duracion_seg(audio) if fname.endswith(".mp3") else None
                     audios += 1
@@ -341,12 +453,16 @@ class Command(BaseCommand):
                 ) from exc
 
             _set_audio(lesson, url, fname, duracion)
+            cps, sospechoso = _velocidad(script, duracion)
             lesson["audio_meta"] = {
                 **meta, "provider": provider.name, "voz": provider.voice_id,
-                "modelo": getattr(provider, "model", ""), "chars": len(script),
-                "archivo": fname, "hash_audio": audio_hash(script, provider),
-                "duracion_seg": duracion,
+                "modelo": getattr(provider, "model", ""), "firma": getattr(provider, "firma", ""),
+                "chars": len(script), "archivo": fname, "hash_audio": audio_hash(script, provider),
+                "duracion_seg": duracion, "velocidad_cps": cps, "audio_sospechoso": sospechoso,
             }
+            if sospechoso:
+                self.stdout.write(self.style.WARNING(
+                    f"      [!] velocidad {cps} car/s (normal {VELOCIDAD_MIN_CPS}-{VELOCIDAD_MAX_CPS}): escuchar"))
             _guardar()
 
         _guardar()
@@ -359,7 +475,8 @@ class Command(BaseCommand):
         self.stdout.write(
             f"Auditoría de guiones: {len(resumen['con_cifras_nuevas'])} con cifras nuevas · "
             f"{resumen['truncados']} truncados · {resumen['cortos']} cortos · "
-            f"{len(resumen['obsoletas'])} obsoletos · {resumen['con_audio']} lecciones con audio."
+            f"{len(resumen['obsoletas'])} obsoletos · {resumen['con_audio']} lecciones con audio · "
+            f"{len(resumen['audio_sospechoso'])} audios a escuchar."
         )
         if opts["solo_guion"]:
             self.stdout.write("Siguiente: revisa los guiones marcados y corre con --solo-audio.")

@@ -218,7 +218,16 @@ COURSE_LLM_MODEL_DRAFT = os.environ.get('COURSE_LLM_MODEL_DRAFT', 'claude-haiku-
 TTS_PROVIDER = os.environ.get('TTS_PROVIDER', 'elevenlabs')
 ELEVENLABS_API_KEY = os.environ.get('ELEVENLABS_API_KEY', '')
 ELEVENLABS_VOICE_ID = os.environ.get('ELEVENLABS_VOICE_ID', '')
-ELEVENLABS_MODEL = os.environ.get('ELEVENLABS_MODEL', 'eleven_multilingual_v2')
+ELEVENLABS_MODEL = os.environ.get('ELEVENLABS_MODEL', 'eleven_v4')
+# Ajustes de voz (v4 solo usa stability y similarity); el muestreo (`muestras_voz`) los decide.
+ELEVENLABS_STABILITY = os.environ.get('ELEVENLABS_STABILITY', '0.5')
+ELEVENLABS_SIMILARITY = os.environ.get('ELEVENLABS_SIMILARITY', '0.75')
+ELEVENLABS_LANGUAGE = os.environ.get('ELEVENLABS_LANGUAGE', 'es')
+ELEVENLABS_NORMALIZACION = os.environ.get('ELEVENLABS_NORMALIZACION', 'auto')
+ELEVENLABS_FORMATO = os.environ.get('ELEVENLABS_FORMATO', 'mp3_44100_128')
+ELEVENLABS_SEED = os.environ.get('ELEVENLABS_SEED', '')
+ELEVENLABS_MAX_CHARS = os.environ.get('ELEVENLABS_MAX_CHARS', '3500')
+ELEVENLABS_ETIQUETA = os.environ.get('ELEVENLABS_ETIQUETA', '')
 # Proveedor barato (iterar voces/guiones): TTS_PROVIDER=openai o --provider openai.
 OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY', '')
 OPENAI_TTS_MODEL = os.environ.get('OPENAI_TTS_MODEL', 'gpt-4o-mini-tts')

@@ -8,7 +8,7 @@ Config (settings o entorno):
     TTS_PROVIDER          -> 'elevenlabs' (default) | 'openai' | 'azure'
     ELEVENLABS_API_KEY    -> API key
     ELEVENLABS_VOICE_ID   -> id de la voz
-    ELEVENLABS_MODEL      -> 'eleven_multilingual_v2' (default)
+    ELEVENLABS_MODEL      -> 'eleven_v4' (default; ajustes ELEVENLABS_* en ElevenLabsTTS)
     OPENAI_API_KEY        -> API key (proveedor barato, para iterar)
     OPENAI_TTS_MODEL      -> 'gpt-4o-mini-tts' (default)
     OPENAI_TTS_VOICE      -> 'coral' (default)
@@ -106,51 +106,106 @@ def _post_with_retry(url: str, *, headers: dict, payload: dict | None = None, la
 
 
 class ElevenLabsTTS:
-    """Proveedor ElevenLabs (HTTP API). Devuelve MP3. Mejor voz; más caro."""
+    """Proveedor ElevenLabs (HTTP API). Devuelve MP3. Voz más natural.
+
+    Config (settings o entorno), pensada para ``eleven_v4``:
+      ELEVENLABS_MODEL (def. eleven_v4), ELEVENLABS_VOICE_ID, ELEVENLABS_STABILITY (0.5),
+      ELEVENLABS_SIMILARITY (0.75), ELEVENLABS_LANGUAGE (es; vacío = no se envía),
+      ELEVENLABS_NORMALIZACION (auto|on|off), ELEVENLABS_FORMATO (mp3_44100_128),
+      ELEVENLABS_SEED (entero; vacío = sin seed), ELEVENLABS_MAX_CHARS (3500),
+      ELEVENLABS_ETIQUETA (etiqueta de entrega al inicio de cada tramo, p. ej. «[tono sereno]»).
+    v4 ignora *style* y *speed* y no acepta SSML. ``firma`` resume modelo + ajustes:
+    entra al hash del archivo, así que cambiar un ajuste genera otro audio.
+    """
 
     name = "elevenlabs"
+    acepta_contexto = True      # synthesize(previous_text=, next_text=) entre secciones
     API_ROOT = "https://api.elevenlabs.io/v1/text-to-speech"
-    max_chars = 2000
+    DEFAULT_MODEL = "eleven_v4"
 
-    def __init__(self, *, api_key: str | None = None, voice_id: str | None = None, model: str | None = None):
+    def __init__(self, *, api_key: str | None = None, voice_id: str | None = None, model: str | None = None,
+                 ajustes: dict | None = None):
+        a = ajustes or {}
+
+        def conf(clave, env, default=""):
+            valor = a.get(clave)
+            if valor is None:
+                valor = _conf(env, "")
+            return default if valor in (None, "") else valor
+
         self.api_key = api_key or _conf("ELEVENLABS_API_KEY")
         self.voice_id = voice_id or _conf("ELEVENLABS_VOICE_ID")
-        self.model = model or _conf("ELEVENLABS_MODEL", "eleven_multilingual_v2")
+        self.model = model or _conf("ELEVENLABS_MODEL", "") or self.DEFAULT_MODEL
+        self.stability = float(conf("stability", "ELEVENLABS_STABILITY", 0.5))
+        self.similarity = float(conf("similarity", "ELEVENLABS_SIMILARITY", 0.75))
+        self.language = str(conf("language", "ELEVENLABS_LANGUAGE", "es")).strip()
+        if self.language.lower() in ("no", "none", "-"):
+            self.language = ""
+        self.normalizacion = str(conf("normalizacion", "ELEVENLABS_NORMALIZACION", "auto")).strip()
+        self.formato = str(conf("formato", "ELEVENLABS_FORMATO", "mp3_44100_128")).strip()
+        seed = str(conf("seed", "ELEVENLABS_SEED", "")).strip()
+        self.seed = int(seed) if seed.lstrip("-").isdigit() else None
+        self.max_chars = int(conf("max_chars", "ELEVENLABS_MAX_CHARS", 3500))
+        self.etiqueta = str(conf("etiqueta", "ELEVENLABS_ETIQUETA", "")).strip()
         if not self.api_key:
             raise TTSError("Falta ELEVENLABS_API_KEY.")
         if not self.voice_id:
             raise TTSError("Falta ELEVENLABS_VOICE_ID (elige una voz en el panel de ElevenLabs).")
 
+    @property
+    def firma(self) -> str:
+        """Modelo + ajustes que cambian el sonido (entra al hash del archivo)."""
+        partes = [self.model, f"s{self.stability:g}", f"m{self.similarity:g}", self.formato,
+                  f"l{self.language or '-'}", f"n{self.normalizacion}"]
+        if self.seed is not None:
+            partes.append(f"seed{self.seed}")
+        if self.etiqueta:
+            partes.append(self.etiqueta)
+        return "|".join(partes)
+
     def extension(self) -> str:
         return "mp3"
 
-    def _synthesize_chunk(self, text: str, previous_text: str = "", next_text: str = "") -> bytes:
-        payload = {
+    def payload(self, text: str, previous_text: str = "", next_text: str = "") -> dict:
+        if self.etiqueta:
+            text = f"{self.etiqueta} {text}"
+        payload: dict = {
             "text": text,
             "model_id": self.model,
-            "voice_settings": {"stability": 0.4, "similarity_boost": 0.75},
+            "voice_settings": {"stability": self.stability, "similarity_boost": self.similarity},
+            "apply_text_normalization": self.normalizacion,
         }
+        if self.language:
+            payload["language_code"] = self.language
+        if self.seed is not None:
+            payload["seed"] = self.seed
         # Contexto vecino: mantiene la prosodia continua entre trozos.
         if previous_text:
             payload["previous_text"] = previous_text[-500:]
         if next_text:
             payload["next_text"] = next_text[:500]
+        return payload
+
+    def _synthesize_chunk(self, text: str, previous_text: str = "", next_text: str = "") -> bytes:
         headers = {
             "xi-api-key": self.api_key,
             "accept": "audio/mpeg",
             "content-type": "application/json",
         }
-        return _post_with_retry(f"{self.API_ROOT}/{self.voice_id}", headers=headers,
-                                payload=payload, label="ElevenLabs")
+        url = f"{self.API_ROOT}/{self.voice_id}?output_format={self.formato}"
+        return _post_with_retry(url, headers=headers, payload=self.payload(text, previous_text, next_text),
+                                label="ElevenLabs")
 
-    def synthesize(self, text: str) -> bytes:
+    def synthesize(self, text: str, *, previous_text: str = "", next_text: str = "") -> bytes:
+        """Sintetiza ``text`` por tramos. ``previous_text``/``next_text`` = contexto externo
+        (la sección vecina de la lección) para el primer y el último tramo."""
         chunks = _chunk_text(text, self.max_chars)
         if not chunks:
             raise TTSError("Texto vacío para sintetizar.")
         parts = []
         for i, chunk in enumerate(chunks):
-            prev = chunks[i - 1] if i > 0 else ""
-            nxt = chunks[i + 1] if i + 1 < len(chunks) else ""
+            prev = chunks[i - 1] if i > 0 else previous_text
+            nxt = chunks[i + 1] if i + 1 < len(chunks) else next_text
             parts.append(self._synthesize_chunk(chunk, prev, nxt))
         return b"".join(parts)
 
@@ -308,14 +363,14 @@ def usd_por_1k(provider_name: str) -> float | None:
 
 
 def audio_hash(script: str, provider) -> str:
-    """Huella del audio: mismo guion + proveedor + voz + modelo ⇒ mismo archivo."""
+    """Huella del audio: mismo guion + proveedor + voz + modelo/ajustes (``firma``) ⇒ mismo archivo."""
     import hashlib
 
     base = "|".join([
         (script or "").strip(),
         getattr(provider, "name", ""),
         str(getattr(provider, "voice_id", "")),
-        str(getattr(provider, "model", "")),
+        str(getattr(provider, "firma", None) or getattr(provider, "model", "")),
     ])
     return hashlib.sha1(base.encode("utf-8")).hexdigest()[:16]
 
