@@ -11,7 +11,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase
 
-from schools.management.commands.muestras_voz import recortar
+from schools.management.commands.muestras_voz import leer_calificaciones, recortar
 
 MOD = "schools.management.commands.muestras_voz."
 
@@ -95,3 +95,44 @@ class MuestrasVozTests(SimpleTestCase):
             with patch(MOD + "ElevenLabsTTS", _TTS):
                 call_command("muestras_voz", voces="a", fragmento=[f"{self.curso}::no existe"],
                              out=str(self.out), stdout=StringIO())
+
+    def test_leer_correo_con_citas(self):
+        texto = ("Hola, van mis notas\n> CASTING AUTOTEST v1\n> Auditor: Ana Pérez\n"
+                 "> M221;5;4;;3;5;lee bien km/h\n> M427;2;2;2;2;2;\n")
+        auditor, filas = leer_calificaciones(texto)
+        self.assertEqual(auditor, "Ana Pérez")
+        self.assertEqual(filas[0], {"etiqueta": "M221", "claridad": "5", "acento": "4", "tono": "3",
+                                    "naturalidad": "5", "comentario": "lee bien km/h"})
+        self.assertNotIn("comentario", filas[1])
+
+    def test_ranking_varios_auditores(self):
+        self._run()
+        clave = json.loads((self.out / "clave.json").read_text(encoding="utf-8"))
+        luis = [m["etiqueta"] for m in clave["muestras"] if m["voz"] == "Luis"]
+        ana = [m["etiqueta"] for m in clave["muestras"] if m["voz"] == "Ana"]
+        (self.out / "a.txt").write_text("Auditor: Uno\n" + "\n".join(f"{e};5;5;5;5;5;" for e in luis)
+                                        + "\n" + "\n".join(f"{e};1;1;1;1;1;" for e in ana), encoding="utf-8")
+        (self.out / "b.json").write_text(json.dumps({"auditor": "Dos", "notas": [
+            {"etiqueta": e, "claridad": "4", "comentario": "bien"} for e in luis]}), encoding="utf-8")
+        out = StringIO()
+        call_command("muestras_voz", out=str(self.out), resultado=["a.txt", "b.json"], stdout=out)
+        self.assertIn("2 auditor(es): Uno, Dos", out.getvalue())
+        self.assertIn("Mejor: Luis", out.getvalue())
+        self.assertIn("(Dos): bien", out.getvalue())
+
+    def test_exportar_hoja_movil(self):
+        self._run()
+        destino = self.tmp / "auditores.html"
+        with patch(MOD + "comprimir_mp3", return_value=b"ID3audio"):
+            salida = StringIO()
+            call_command("muestras_voz", out=str(self.out), exportar=str(destino), correo="x@y.cl", stdout=salida)
+        hoja = destino.read_text(encoding="utf-8")
+        self.assertIn('name="viewport"', hoja)
+        self.assertIn("data:audio/mpeg;base64,", hoja)
+        self.assertIn("x@y.cl", hoja)
+        self.assertNotIn("Ana", hoja)                               # a ciegas
+        self.assertNotIn("Luis", hoja)
+        self.assertNotIn(".mp3", hoja)                              # nada externo: un solo archivo
+        clave = json.loads((self.out / "clave.json").read_text(encoding="utf-8"))
+        self.assertTrue(all(m["etiqueta"] in hoja for m in clave["muestras"]))
+

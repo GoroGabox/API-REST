@@ -165,6 +165,10 @@ class Command(BaseCommand):
                           help="Solo informa lo pendiente (guiones, caracteres TTS, USD aprox.). No escribe.")
         parser.add_argument("--rehacer-guion", action="store_true",
                             help="Redacta el guion aunque la lección ya tenga transcripcion vigente.")
+        parser.add_argument("--rearmar", action="store_true",
+                            help="Vuelve a armar el guion de cada lección desde la caché por sección (la IA "
+                                 "solo redacta lo que falte). Sirve tras cambiar cómo se arma (p. ej. el "
+                                 "Resumen literal) sin pagar ni cambiar las secciones ya revisadas.")
         parser.add_argument("--tratamiento", default=None, choices=["tu", "usted"],
                             help="Trato al estudiante en el guion (default: manifest.curso.tratamiento o «tu»). "
                                  "Cambiarlo rehace los guiones redactados con otro.")
@@ -220,7 +224,8 @@ class Command(BaseCommand):
         for _, lesson in objetivo:
             script = (lesson.get("transcripcion") or "").strip()
             meta = lesson.get("audio_meta") if isinstance(lesson.get("audio_meta"), dict) else {}
-            rehacer = not script or opts["rehacer_guion"] or _guion_obsoleto(lesson, self._tratamiento)
+            rehacer = (not script or opts["rehacer_guion"] or opts["rearmar"]
+                       or _guion_obsoleto(lesson, self._tratamiento))
             if rehacer:
                 if opts["solo_audio"]:
                     continue                   # --solo-audio no redacta: no se sintetiza
@@ -367,7 +372,7 @@ class Command(BaseCommand):
             # ---- Fase 1: guion ------------------------------------------------
             script = (lesson.get("transcripcion") or "").strip()
             obsoleto = _guion_obsoleto(lesson, self._tratamiento)
-            if hacer_guion and (not script or opts["rehacer_guion"] or obsoleto):
+            if hacer_guion and (not script or opts["rehacer_guion"] or opts["rearmar"] or obsoleto):
                 motivo = " (cambió el texto o el tratamiento)" if obsoleto else ""
                 self.stdout.write(f"  [{index}] {nombre} — redactando guion{motivo}…")
                 res = build_narration_sections(

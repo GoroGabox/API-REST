@@ -36,6 +36,20 @@ Reglas:
   "Ley 18.290", "1.600 fallecidos"; nunca "1 mil 600"); la voz sintética las lee correctamente.
 - Cubre TODO el contenido de la lección, sin resumir ni omitir ideas.
 - NO agregues información nueva ni inventes datos: solo reformula lo que ya está.
+  Eso incluye explicaciones, causas, consecuencias, ejemplos y comparaciones que el
+  texto no trae («porque puede causar un accidente», «para recuperar el agarre»,
+  «a 60 necesitas más que a 40»): si el texto da una regla sin su motivo, di la regla sola.
+- Recibes solo un tramo de la lección. Si nombra temas sin desarrollarlos (un resumen del tipo
+  «Esta lección aborda…», unos objetivos), dilos tal cual, breves, sin explicar ni detallar
+  esos temas: no tienes su contenido y cualquier detalle sería inventado. Tampoco expandas una
+  sigla que el tramo no explica.
+- Conserva EXACTOS los nombres propios, siglas y su significado (SOAP, CONASET, nombres de
+  señales y leyes) y cada negación y condición («no», «solo», «salvo», «hasta», «que puedan»):
+  invertir o cambiar una de ellas cambia la regla.
+- Largo: el guion debe tener aproximadamente el MISMO largo que el texto. Solo crece lo
+  justo para expandir abreviaturas, leer tablas y unir viñetas en frases.
+- Sin frases de relleno ni transiciones vacías («Ahora vamos a hablar de…», «Veamos ahora…»,
+  «Esto es muy importante») ni repetir al final lo ya dicho.
 - Devuelve ÚNICAMENTE el guion, sin comentarios ni marcas.
 
 Tono:
@@ -96,7 +110,14 @@ TRAMO_MAX_CHARS = 7000
 # Versión del prompt del guion: subirla invalida la caché de guiones por sección y deja
 # obsoletos los guiones generados con una versión anterior (``audio_meta.version_prompt``).
 # v2 (2026-12-14): bloque de tono + guion por secciones.
-VERSION_PROMPT = 2
+# v3 (2026-12-14): sin explicaciones ni ejemplos agregados, largo ≈ texto, sin relleno
+#     (en v2 el guion de C medía 1,2-1,9× la lección).
+# v4 (2026-12-14): la primera sección no repite los objetivos (presentación + objetivos).
+# v5 (2026-12-14): nombres, siglas y negaciones exactos (el guion de C cambió el SOAP e
+#     invirtió ANCHO MÁXIMO); no se locutan «Puntos clave» ni «Fuente».
+# v6 (2026-12-14): un tramo que solo nombra temas (Resumen «Esta lección aborda…») no se
+#     desarrolla: en v5 el Resumen inventaba el contenido de los temas que nombraba.
+VERSION_PROMPT = 6
 
 # Guion por SECCIONES (``##``/``###``) con caché compartida entre cursos: A2-A5 repiten casi
 # todas sus secciones, así que una sección igual se redacta y se sintetiza una sola vez.
@@ -112,7 +133,8 @@ Contenido de esta sección (Markdown):
 Devuelve el guion locutado de esta sección.
 """
 POSICION_PRIMERA = ("Es la PRIMERA sección de la lección: puedes abrir presentando el tema en una "
-                    "frase breve, sin saludos largos.")
+                    "frase breve, sin saludos largos. Si la sección trae los objetivos, esa frase ES "
+                    "la presentación de los objetivos: dilos una sola vez, sin anticiparlos antes.")
 POSICION_SIGUIENTE = ("Es una sección intermedia de una lección cuyo guion ya comenzó: no saludes, no "
                       "presentes la lección ni la resumas; empieza directo con el contenido.")
 
@@ -121,8 +143,10 @@ POSICION_SIGUIENTE = ("Es una sección intermedia de una lección cuyo guion ya 
 MAX_TOKENS = 4000
 MAX_TOKENS_RETRY = 8000
 
-# Guion mucho más corto que la lección ⇒ probable omisión de contenido.
+# Guion mucho más corto que la lección ⇒ probable omisión de contenido; mucho más
+# largo ⇒ relleno o explicaciones agregadas (encarece el TTS y se aleja de la fuente).
 RATIO_MIN = 0.5
+RATIO_MAX = 1.35
 
 
 @dataclass
@@ -179,6 +203,45 @@ def split_sections(contenido: str, max_chars: int = TRAMO_MAX_CHARS) -> list[str
     return tramos
 
 
+# Secciones de la lección que no se locutan: «Puntos clave» repite el Desarrollo en viñetas
+# (al oído, junto al Resumen, el alumno escuchaba todo tres veces) y «Fuente» es la cita
+# bibliográfica. Se quitan con sus subsecciones, hasta el siguiente encabezado de su nivel.
+SECCIONES_NO_LOCUTADAS = {"puntos clave", "fuente", "fuentes"}
+
+
+def _sin_secciones_no_locutadas(texto: str) -> str:
+    out, saltar = [], None
+    for linea in texto.split("\n"):
+        m = re.match(r"^(#{1,3})\s+(.*?)\s*$", linea)
+        if m:
+            nivel = len(m.group(1))
+            if saltar is not None and nivel <= saltar:
+                saltar = None
+            if saltar is None and m.group(2).strip().rstrip(":").lower() in SECCIONES_NO_LOCUTADAS:
+                saltar = nivel
+        if saltar is None:
+            out.append(linea)
+    return "\n".join(out)
+
+
+# El «Resumen» de la lección se lee TAL CUAL (sin IA): en esas lecciones solo nombra temas
+# («Esta lección aborda…») y el modelo, aun con la regla de v6, volvía a «explicarlos» e
+# inventaba (técnicas de RCP, multas en UTM y uso de luces que contradecían la lección).
+SECCIONES_LITERALES = {"resumen"}
+_ENCABEZADO_RE = re.compile(r"^\s*#{1,3}\s+(.+?)\s*$", re.MULTILINE)
+
+
+def es_seccion_literal(texto: str) -> bool:
+    m = _ENCABEZADO_RE.search(texto or "")
+    return bool(m) and m.group(1).strip().rstrip(":").lower() in SECCIONES_LITERALES
+
+
+def texto_locutable(contenido) -> str:
+    """Texto plano de lo que se locuta (sin marcadores, componentes, «Puntos clave» ni «Fuente»)."""
+    texto = contenido if isinstance(contenido, str) else ""
+    return strip_markdown(_sin_secciones_no_locutadas(strip_markers(texto)))
+
+
 def secciones_locutables(contenido: str, max_chars: int = TRAMO_MAX_CHARS) -> list[str]:
     """Texto de la lección (sin marcadores ni sintaxis de componentes) partido en secciones.
 
@@ -187,13 +250,24 @@ def secciones_locutables(contenido: str, max_chars: int = TRAMO_MAX_CHARS) -> li
     que exceden ``max_chars``. Determinista: el mismo texto da las mismas secciones, base
     de la caché por sección.
     """
-    texto = strip_markers(contenido if isinstance(contenido, str) else "").strip()
+    texto = _sin_secciones_no_locutadas(strip_markers(contenido if isinstance(contenido, str) else "")).strip()
     if not texto:
         return []
     partes = [p.strip() for p in re.split(r"(?m)^(?=#{1,3}\s)", texto) if p.strip()]
     unidas: list[str] = []
     pendiente = ""
+    fijas: set[int] = set()            # secciones literales (Resumen): nunca se unen con otras
     for parte in partes:
+        if es_seccion_literal(parte):
+            if pendiente:
+                if unidas and len(unidas) - 1 not in fijas:
+                    unidas[-1] = f"{unidas[-1]}\n\n{pendiente}"
+                else:
+                    unidas.append(pendiente)
+                pendiente = ""
+            fijas.add(len(unidas))
+            unidas.append(parte)
+            continue
         actual = f"{pendiente}\n\n{parte}" if pendiente else parte
         if len(strip_markdown(actual)) < SECCION_MIN_CHARS:
             pendiente = actual
@@ -201,7 +275,7 @@ def secciones_locutables(contenido: str, max_chars: int = TRAMO_MAX_CHARS) -> li
         unidas.append(actual)
         pendiente = ""
     if pendiente:
-        if unidas:
+        if unidas and len(unidas) - 1 not in fijas:
             unidas[-1] = f"{unidas[-1]}\n\n{pendiente}"
         else:
             unidas.append(pendiente)
@@ -266,6 +340,19 @@ class SeccionesResult:
     nuevas: int = 0          # secciones redactadas en esta llamada (el resto vino de la caché)
 
 
+def guion_literal(texto: str) -> str:
+    """Texto de la sección listo para la voz, sin IA: sin encabezados, abreviaturas expandidas."""
+    from content_pipeline.media.revision_audio import ABREVIATURAS  # import tardío: revision_audio importa este módulo
+
+    sin_titulos = _ENCABEZADO_RE.sub("", texto or "")
+    plano = strip_markdown(sin_titulos)
+    for patron, lectura in ABREVIATURAS.items():
+        prefijo = " " if patron.startswith("(?<=\\d)") else ""
+        plano = re.sub(patron, prefijo + lectura, plano)
+    plano = re.sub(r"\s?%", " por ciento", plano)
+    return re.sub(r"[ \t]{2,}", " ", plano).strip()
+
+
 def build_narration_sections(
     contenido: str,
     *,
@@ -295,6 +382,10 @@ def build_narration_sections(
         fuente = len(strip_markdown(texto))
         if sin_ia:
             salida.append({"clave": clave, "guion": strip_markdown(texto), "chars_fuente": fuente})
+            continue
+        if es_seccion_literal(texto):
+            salida.append({"clave": clave, "guion": guion_literal(texto), "chars_fuente": fuente,
+                           "literal": True})
             continue
         guardado = cache.get(clave) if cache else None
         if guardado and guardado.get("guion"):
@@ -391,13 +482,14 @@ def audit_script(script: str, contenido: str, *, truncado: bool = False) -> dict
             continue
         seen.add(core)
         nuevas.append(token)
-    base = len(strip_markdown(contenido or "")) or 1
+    base = len(texto_locutable(contenido or "")) or 1
     ratio = round(len(script or "") / base, 2)
     return {
         "cifras_nuevas": nuevas,
         "truncado": bool(truncado),
         "ratio_largo": ratio,
         "corto": ratio < RATIO_MIN,
+        "largo": ratio > RATIO_MAX,
     }
 
 

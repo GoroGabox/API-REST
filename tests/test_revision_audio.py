@@ -241,6 +241,14 @@ class ReglasGuionTests(SimpleTestCase):
         self.assertEqual(rubrica["tono"]["nota"], 3)
         self.assertEqual([h["regla"] for h in hs], ["rubrica_tono"])
 
+    def test_rubrica_descarta_citas_inexistentes(self):
+        llm = StubLLM({c: {"nota": 5, "citas": [], "comentario": "ok"} for c in ra.CRITERIOS_RUBRICA}
+                      | {"fidelidad": {"nota": 2, "citas": ["frase que no existe"], "comentario": "inventa"}})
+        rubrica, hs = ra.rubrica_guion_llm("Recuerde frenar.", self.CONT, "tu", llm)
+        self.assertEqual(rubrica["fidelidad"]["citas"], [])
+        self.assertEqual(rubrica["fidelidad"]["citas_descartadas"], 1)
+        self.assertEqual([h["nivel"] for h in hs], ["aviso"])           # sin cita verificable → aviso
+
 
 def _curso_json(tratamiento="tu", **leccion):
     base = {"unidad_orden": 1, "posicion": 1, "nombre": "Velocidad", "tipo": "texto", "contenido": LECCION_OK}

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from schools.models import Curso, Escuela, Leccion, LeccionRecurso, Unidad
 
@@ -97,7 +97,7 @@ class ExportarLeccionesTests(TestCase):
         for lesson in (segunda, quiz):
             for campo in ("transcripcion", "audio_meta", "anexo"):
                 self.assertNotIn(campo, lesson)
-        self.assertIn("1 coinciden · 2 nuevas (solo en BD) · 2 del previo no están en la BD", salida)
+        self.assertIn("1 coinciden (0 por nombre, otra posición) · 2 nuevas (solo en BD) · 2 del previo no están en la BD", salida)
         self.assertIn("«Borrada»", salida)
         # Tratamiento heredado del previo.
         self.assertEqual(data["manifest"]["curso"]["tratamiento"], "usted")
@@ -119,3 +119,18 @@ class ExportarLeccionesTests(TestCase):
     def test_curso_inexistente(self):
         with self.assertRaises(CommandError):
             call_command("exportar_lecciones", "--curso", "NOPE", "--out", str(self.tmp / "x.json"))
+
+
+class HeredarReubicadaTests(SimpleTestCase):
+    def test_hereda_por_nombre_si_cambio_la_posicion(self):
+        from schools.management.commands.exportar_lecciones import heredar
+
+        previas = [{"unidad_orden": 5, "posicion": 7, "nombre": "Ideas clave", "anexo": True},
+                   {"unidad_orden": 5, "posicion": 1, "nombre": "Uno", "transcripcion": "g"}]
+        actuales = [{"unidad_orden": 5, "posicion": 1, "nombre": "Uno"},
+                    {"unidad_orden": 5, "posicion": 7, "nombre": "Cómo funciona el motor"},
+                    {"unidad_orden": 5, "posicion": 9, "nombre": "Ideas clave"}]
+        r = heredar(actuales, previas)
+        self.assertEqual((r["coinciden"], r["reubicadas"], r["solo_previo"]), (2, 1, []))
+        self.assertTrue(actuales[2]["anexo"])
+        self.assertNotIn("anexo", actuales[1])

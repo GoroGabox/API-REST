@@ -87,20 +87,46 @@ def exportar_curso(curso: Curso) -> tuple[dict, list[dict]]:
 
 
 def heredar(lessons: list[dict], previas: list[dict]) -> dict:
-    """Copia anexo/transcripcion/audio_meta del previo por identidad. Devuelve conteos."""
+    """Copia anexo/transcripcion/audio_meta del previo por identidad. Devuelve conteos.
+
+    Primero por (unidad, posición, nombre); si no calza, por (unidad, nombre) cuando ese
+    nombre es único en la unidad en ambos lados (una lección insertada antes corre las
+    posiciones, p. ej. las «Cómo funciona…» de mecánica).
+    """
     por_id = {}
     for p in previas:
         try:
             por_id.setdefault(identidad(p), p)
         except (KeyError, TypeError, ValueError):
             continue
+
+    def _por_nombre(items):
+        cuenta: dict = {}
+        for k in items:
+            cuenta.setdefault((k[0], k[2]), []).append(k)
+        return {c: v[0] for c, v in cuenta.items() if len(v) == 1}
+
+    previo_nombre = _por_nombre(por_id)
+    actuales = []
+    for lesson in lessons:
+        try:
+            actuales.append(identidad(lesson))
+        except (KeyError, TypeError, ValueError):
+            actuales.append(None)
+    actual_nombre = _por_nombre([k for k in actuales if k])
     usadas = set()
     coinciden = 0
-    for lesson in lessons:
-        clave = identidad(lesson)
-        previa = por_id.get(clave)
-        if previa is None:
+    reubicadas = 0
+    for lesson, clave in zip(lessons, actuales):
+        if clave is None:
             continue
+        previa = por_id.get(clave)
+        if previa is None or clave in usadas:
+            alt = previo_nombre.get((clave[0], clave[2]))
+            if alt is None or alt in usadas or actual_nombre.get((clave[0], clave[2])) != clave or alt in actuales:
+                continue
+            previa, clave = por_id[alt], alt
+            reubicadas += 1
         coinciden += 1
         usadas.add(clave)
         for campo in CAMPOS_HEREDADOS:
@@ -109,6 +135,7 @@ def heredar(lessons: list[dict], previas: list[dict]) -> dict:
     solo_previo = [k for k in por_id if k not in usadas]
     return {
         "coinciden": coinciden,
+        "reubicadas": reubicadas,
         "nuevas": len(lessons) - coinciden,
         "solo_previo": solo_previo,
     }
@@ -168,7 +195,7 @@ class Command(BaseCommand):
         self.stdout.write(f"  con transcripción heredada: {con_trans} · anexos: {anexos}")
         if herencia is not None:
             self.stdout.write(
-                f"  previo: {herencia['coinciden']} coinciden · {herencia['nuevas']} nuevas (solo en BD) · "
+                f"  previo: {herencia['coinciden']} coinciden ({herencia['reubicadas']} por nombre, otra posición) · {herencia['nuevas']} nuevas (solo en BD) · "
                 f"{len(herencia['solo_previo'])} del previo no están en la BD")
             for u, p, n in herencia["solo_previo"][:20]:
                 self.stdout.write(f"    - U{u}.{p} «{n}»")

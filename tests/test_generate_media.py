@@ -170,6 +170,16 @@ class GenerateMediaCommandTests(_MediaCase):
         narr.assert_not_called()
         self.assertEqual(self._data()["lessons"][0]["transcripcion"], "Guion de prueba locutado.")
 
+    def test_rearmar_usa_la_cache_y_rehacer_no(self):
+        self._run(solo_guion=True)
+        _, narr = self._run(solo_guion=True)
+        narr.assert_not_called()                                   # guion vigente: nada que hacer
+        _, narr = self._run(solo_guion=True, rearmar=True)
+        self.assertEqual(narr.call_count, 2)
+        self.assertTrue(all(c.kwargs["cache"] is not None for c in narr.call_args_list))
+        _, narr = self._run(solo_guion=True, rehacer_guion=True)
+        self.assertTrue(all(c.kwargs["cache"] is None for c in narr.call_args_list))
+
     def test_solo_guion_no_llama_tts(self):
         with patch(MOD + "get_tts_provider") as prov:
             with patch("content_pipeline.llm.client.LLMClient.is_available", lambda: False), \
@@ -569,6 +579,43 @@ class SeccionesTests(TestCase):
         self.assertTrue(secciones[0].startswith("# Lección"))
         self.assertTrue(secciones[1].rstrip().endswith("Corto."))
         self.assertFalse(any("{{" in s for s in secciones))
+
+    def test_no_locuta_puntos_clave_ni_fuente(self):
+        relleno = "Texto de la sección con contenido suficiente para no unirse. " * 8
+        contenido = (f"# L\n\n## Desarrollo\n\n{relleno}\n\n## Puntos clave\n\n- Repite 1.\n- Repite 2.\n\n"
+                     f"### Sub de puntos\n\nTambién fuera.\n\n## Resumen\n\n{relleno}\n\n"
+                     f"## Fuente\n\nLibro, páginas 164-164.")
+        unido = "\n".join(secciones_locutables(contenido))
+        self.assertNotIn("Repite", unido)
+        self.assertNotIn("También fuera", unido)
+        self.assertNotIn("164", unido)
+        self.assertIn("## Resumen", unido)
+
+    def test_resumen_se_lee_literal_sin_ia(self):
+        class _Client:
+            llamadas = 0
+
+            def complete_meta(self, **kw):
+                _Client.llamadas += 1
+                return LLMResponse(text="guion IA", stop_reason="end_turn")
+
+        relleno = "Texto de la sección con contenido suficiente para no unirse. " * 8
+        contenido = (f"# L\n\n## Desarrollo\n\n{relleno}\n\n## Resumen\n\n"
+                     f"Esta lección aborda la **velocidad**: a 50 km/h y el 30% de los casos. {relleno}")
+        cache = GuionCache(Path(tempfile.mkdtemp()) / "guiones.json")
+        r = build_narration_sections(contenido, nombre="L", client=_Client(), cache=cache)
+        self.assertEqual(_Client.llamadas, 1)                      # solo el Desarrollo va a la IA
+        self.assertTrue(r.secciones[-1]["literal"])
+        self.assertIn("a 50 kilómetros por hora y el 30 por ciento", r.secciones[-1]["guion"])
+        self.assertNotIn("Resumen", r.secciones[-1]["guion"])
+
+    def test_resumen_corto_no_se_une_con_otra_seccion(self):
+        relleno = "Texto de la sección con contenido suficiente para no unirse. " * 8
+        contenido = (f"# L\n\n## Desarrollo\n\n{relleno}\n\n## Actividad breve\n\n¿Pregunta?\n\n"
+                     f"## Resumen\n\nResumen corto.\n\n## Fuente\n\nLibro.")
+        secciones = secciones_locutables(contenido)
+        self.assertEqual(secciones[-1].strip(), "## Resumen\n\nResumen corto.")
+        self.assertIn("¿Pregunta?", secciones[-2])                 # lo corto se une hacia atrás
 
     def test_cache_compartida_entre_cursos(self):
         class _Client:

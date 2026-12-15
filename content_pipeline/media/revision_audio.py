@@ -27,7 +27,8 @@ import re
 from typing import Any, Callable
 
 from content_pipeline.llm.client import PRICING, LLMError, _family, parse_json_object
-from content_pipeline.media.narration import audit_script, normalizar_tratamiento, strip_markdown
+from content_pipeline.media.narration import (audit_script, normalizar_tratamiento, strip_markdown,
+                                               texto_locutable)
 from content_pipeline.processors.content_blocks import validate_components
 from content_pipeline.processors.faithfulness import _ANY_NUM_RE, _num_core, _source_number_cores
 
@@ -464,7 +465,7 @@ def revisar_texto_llm(contenido: str, client, *, model: str | None = None) -> li
 
 def cifras_faltantes(guion: str, contenido: str) -> list[str]:
     """Números de ≥2 dígitos del contenido (sin «## Fuente») que el guion no dice."""
-    plano = _texto_plano(_SECCION_FUENTE_RE.sub("", contenido or ""))
+    plano = texto_locutable(contenido or "")
     en_guion = _source_number_cores(guion or "")
     faltan, vistos = [], set()
     for tok in _ANY_NUM_RE.findall(plano):
@@ -489,6 +490,9 @@ def revisar_guion(guion: str, contenido: str, tratamiento: str = "tu",
         out.append(_h("truncado", "", "El guion quedó cortado por el límite de tokens."))
     if aud["corto"]:
         out.append(_h("guion_corto", "", f"Guion corto: {aud['ratio_largo']} del largo de la lección."))
+    if aud.get("largo"):
+        out.append(_h("guion_largo", "", f"Guion largo: {aud['ratio_largo']}× la lección (¿relleno o "
+                                         "explicaciones agregadas?)."))
     faltan = cifras_faltantes(guion, contenido)
     if faltan:
         out.append(_h("cifra_faltante", ", ".join(faltan),
@@ -533,11 +537,20 @@ Puntúa de 1 a 5 cada criterio:
   de principio a fin.
 - naturalidad: suena hablado (frases cortas, sin listas leídas ni símbolos).
 
+Las citas se COPIAN LITERALMENTE, carácter por carácter: en fidelidad, tono y naturalidad,
+fragmentos del GUION que muestran el problema; en cobertura, fragmentos de la LECCIÓN que el
+guion omite. Una nota menor a 4 exige al menos una cita. No juzgues los datos de la lección
+(son la fuente): solo si el guion los respeta.
+
 Responde SOLO un objeto JSON:
-{{"fidelidad": {{"nota": n, "citas": ["fragmento del guion"], "comentario": "..."}},
+{{"fidelidad": {{"nota": n, "citas": ["fragmento literal"], "comentario": "..."}},
   "cobertura": {{...}}, "tono": {{...}}, "naturalidad": {{...}}}}"""
 
 CRITERIOS_RUBRICA = ("fidelidad", "cobertura", "tono", "naturalidad")
+
+
+def _sin_espacios(texto: str) -> str:
+    return re.sub(r"\s+", " ", strip_markdown(texto or "")).strip()
 NOTA_MINIMA = 4
 
 
@@ -545,10 +558,17 @@ def rubrica_guion_llm(guion: str, contenido: str, tratamiento: str, client, *,
                       model: str | None = None) -> tuple[dict, list[dict]]:
     """Rúbrica 1–5 con IA. Devuelve ``(rubrica, hallazgos)`` (nota < 4 → hallazgo)."""
     trat = "usted" if normalizar_tratamiento(tratamiento) == "usted" else "tú"
-    user = f"LECCIÓN:\n{strip_markdown(contenido or '')}\n\nGUION:\n{guion}"
-    resp = client.complete_meta(system=GUION_LLM_SYSTEM.format(tratamiento=trat), user=user,
-                                max_tokens=2000, model=model, temperature=0)
-    datos = parse_json_object(resp.text)
+    user = f"LECCIÓN:\n{texto_locutable(contenido or '')}\n\nGUION:\n{guion}"
+    datos = {}
+    for max_tokens in (4000, 8000):  # con razonamiento, 2000 a veces no alcanzaba y el JSON llegaba vacío
+        resp = client.complete_meta(system=GUION_LLM_SYSTEM.format(tratamiento=trat), user=user,
+                                    max_tokens=max_tokens, model=model, temperature=0)
+        try:
+            datos = parse_json_object(resp.text) or {}
+        except LLMError:
+            datos = {}
+        if any(isinstance(datos.get(c), dict) for c in CRITERIOS_RUBRICA):
+            break
     rubrica, out = {}, []
     for c in CRITERIOS_RUBRICA:
         d = datos.get(c) if isinstance(datos.get(c), dict) else {}
@@ -556,11 +576,17 @@ def rubrica_guion_llm(guion: str, contenido: str, tratamiento: str, client, *,
             nota = int(d.get("nota"))
         except (TypeError, ValueError):
             nota = None
+        # Solo valen las citas literales (del guion; en cobertura, de la lección): el juez
+        # también cita frases que no existen, y una nota baja sin cita verificable es un aviso.
+        fuente = _sin_espacios(texto_locutable(contenido) if c == "cobertura" else guion)
         citas = [str(x) for x in d.get("citas") or [] if str(x).strip()]
-        rubrica[c] = {"nota": nota, "citas": citas, "comentario": str(d.get("comentario") or "")}
+        validas = [x for x in citas if _sin_espacios(x).strip(" .…") in fuente]
+        rubrica[c] = {"nota": nota, "citas": validas, "citas_descartadas": len(citas) - len(validas),
+                      "comentario": str(d.get("comentario") or "")}
         if nota is not None and nota < NOTA_MINIMA:
-            out.append(_h(f"rubrica_{c}", " · ".join(citas)[:CITA_MAX_CHARS],
-                          f"{c.capitalize()} {nota}/5: {rubrica[c]['comentario']}"))
+            out.append(_h(f"rubrica_{c}", " · ".join(validas)[:CITA_MAX_CHARS],
+                          f"{c.capitalize()} {nota}/5: {rubrica[c]['comentario']}",
+                          nivel="error" if validas else "aviso"))
     return rubrica, out
 
 
